@@ -224,23 +224,11 @@ Item {
             return !isNaN(api.device.batteryPercent);
         }
 
-        if (key === 'cardsSize' || key === 'artStyle') {
-            return displayMode === 'grid' || displayMode === 'gallery';
-        }
-
         // the Cycle Art button is only wired up on the single-column game
         // list (List and Sidebar) - Grid and Gallery pick art per card and
         // onFiltersPressed() returns early in both
         if (key === 'cycleArt') {
             return displayMode === 'list' || displayMode === 'sidebar';
-        }
-
-        // the inset and floating panel are both drawn on the Grid/Gallery
-        // card layouts only - List/Sidebar already have a large permanent
-        // art panel, so a screenshot preview there would have nothing to
-        // add
-        if (key === 'screenshotPreview') {
-            return displayMode === 'grid' || displayMode === 'gallery';
         }
 
         // there's nothing to start on if the All Games collection itself is

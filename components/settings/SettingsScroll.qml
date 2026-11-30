@@ -240,10 +240,9 @@ Item {
         width: parent.width - 40; // minus the margins
         height: parent.height - 24;
         clip: true;
-        // with Swipe Paging on, the pager at the bottom of this file takes
-        // over: a swipe selects the next or previous setting, and the list
-        // bounces at either end
-        interactive: !settingsPager.paging;
+        // Keep the ListView interactive so touch drags flick-scroll the
+        // settings naturally, independently of the Swipe Paging preference.
+        interactive: true;
         transform: Translate { y: settingsPager.offset; }
         highlightMoveDuration: 0 * theme.motionScale;
         preferredHighlightBegin: itemHeight - 12; // height of an item minus top margin
@@ -393,7 +392,8 @@ Item {
 
         horizontal: false;
         follow: false;
-        viewActive: !settingsRoot.platformsOpen;
+        // Settings uses native ListView touch scrolling, not one-row paging.
+        viewActive: false;
         canGo: function(step) { return canMove(step); }
         onStepRequested: {
             const prevIndex = settingsListView.currentIndex;
@@ -407,7 +407,7 @@ Item {
     // would otherwise ignore the wheel altogether
     Swipe.WheelScroller {
         view: settingsListView;
-        active: settingsPager.enabledPaging;
+        active: true;
         pixelsPerNotch: itemHeight * 1.5;
         onScrolled: settingsListView.wheelTime = Date.now();
     }
