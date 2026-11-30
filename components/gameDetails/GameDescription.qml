@@ -73,6 +73,8 @@ Item {
     }
 
     FastBlur {
+        // (Reduce Transparency: a solid panel, no see-through blur)
+        visible: !theme.solidPanels;
         width: safeArea.width;
         height: safeArea.height;
         radius: 80;
@@ -95,7 +97,7 @@ Item {
         topMargin: 40;
 
         Behavior on contentY {
-            PropertyAnimation { easing.type: Easing.OutCubic; duration: 150; }
+            PropertyAnimation { easing.type: Easing.OutCubic; duration: 150 * theme.motionScale; }
         }
 
         Text {

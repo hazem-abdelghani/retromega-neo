@@ -9,9 +9,9 @@ Rectangle {
 
     signal footerButtonClicked(string sigValue);
 
-    // Larger Tap Targets makes the footer a quarter taller, which scales the
-    // buttons in it with it, and widens each button's hit area below
-    height: safeArea.height * .115 * theme.fontScale * (theme.largeTargets ? 1.25 : 1);
+    // Tap Target Size resizes the footer, which scales the buttons in it
+    // with it, and widens each button's hit area below
+    height: safeArea.height * .115 * theme.fontScale * theme.tapScale;
     color: theme.current.bgColor;
 
     anchors {
@@ -20,10 +20,11 @@ Rectangle {
         bottom: parent.bottom;
     }
 
-    // divider
+    // divider (Divider Lines setting)
     Rectangle {
         height: 1;
         color: theme.current.dividerColor;
+        visible: theme.dividers;
 
         anchors {
             top: parent.top;
@@ -36,13 +37,22 @@ Rectangle {
 
     // button guide
     Row {
+        id: buttonRow;
+
         spacing: parent.height * .27;
 
-        anchors {
-            verticalCenter: parent.verticalCenter;
-            left: parent.left;
-            leftMargin: 24;
-        }
+        // Button Legend Position: against the left edge, in the middle, or
+        // against the right edge
+        // The buttons shrink to fit when the footer is narrower than they are
+        // (a narrow window, or Portrait Layout), instead of running off the edge
+        readonly property real fit: Math.min(1, (footer.width - 48) / Math.max(1, width));
+        scale: fit;
+        transformOrigin: Item.Left;
+
+        x: theme.legendAlign === 'right' ? footer.width - width * fit - 24
+            : (theme.legendAlign === 'center' ? (footer.width - width * fit) / 2 : 24);
+
+        anchors.verticalCenter: parent.verticalCenter;
 
         Repeater {
             model: buttons;
@@ -59,7 +69,7 @@ Rectangle {
                     cursorShape: Qt.PointingHandCursor;
                     anchors.fill: parent;
                     // reaches past the button, into the gap around it
-                    anchors.margins: theme.largeTargets ? -footer.height * .12 : 0;
+                    anchors.margins: -footer.height * .12 * theme.tapReach;
                     onClicked: {
                         footerButtonClicked(modelData.sigValue);
                     }
@@ -68,16 +78,35 @@ Rectangle {
         }
     }
 
-    Text {
-        text: index + ' of ' + total;
-        color: theme.current.footerCountColor;
-        visible: total > 0;
+    // the game count shrinks to fit the room left beside the buttons, and
+    // only disappears when even a small version of it would not fit. It sits
+    // on the right, unless the buttons are on the right: then it moves to
+    // the left edge
+    readonly property bool countOnLeft: theme.legendAlign === 'right';
+    readonly property real countRoom: countOnLeft
+        ? buttonRow.x - 26 - 12
+        : footer.width - 26 - (buttonRow.x + buttonRow.width * buttonRow.fit) - 12;
 
-        anchors {
-            right: parent.right;
-            rightMargin: 26;
-            verticalCenter: parent.verticalCenter;
-        }
+    TextMetrics {
+        id: smallCount;
+
+        text: theme.countStyle === 'of' ? index + ' of ' + total : index + '/' + total;
+        font { pixelSize: Math.max(1, footer.height * .2); bold: true; }
+    }
+
+    Text {
+        id: countText;
+
+        text: theme.countStyle === 'of' ? index + ' of ' + total : index + '/' + total;
+        color: theme.current.footerCountColor;
+        visible: total > 0 && theme.countStyle !== 'off' && footer.countRoom >= smallCount.advanceWidth;
+        width: Math.max(1, footer.countRoom);
+        horizontalAlignment: footer.countOnLeft ? Text.AlignLeft : Text.AlignRight;
+        fontSizeMode: Text.HorizontalFit;
+        minimumPixelSize: Math.max(1, footer.height * .2);
+        x: footer.countOnLeft ? 26 : footer.width - 26 - width;
+
+        anchors.verticalCenter: parent.verticalCenter;
 
         font {
             pixelSize: parent.height * .33;

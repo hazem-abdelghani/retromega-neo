@@ -160,12 +160,12 @@ Item {
         x: screenshotPreviewRoot.shown ? (parent.width - width - 16) : parent.width;
         y: parent.height - height - 16;
 
-        Behavior on width { NumberAnimation { duration: 150; } }
-        Behavior on height { NumberAnimation { duration: 150; } }
-        Behavior on y { NumberAnimation { duration: 150; } }
-        Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutCubic; } }
+        Behavior on width { NumberAnimation { duration: 150 * theme.motionScale; } }
+        Behavior on height { NumberAnimation { duration: 150 * theme.motionScale; } }
+        Behavior on y { NumberAnimation { duration: 150 * theme.motionScale; } }
+        Behavior on x { NumberAnimation { duration: 250 * theme.motionScale; easing.type: Easing.OutCubic; } }
 
-        Behavior on opacity { NumberAnimation { duration: 250; } }
+        Behavior on opacity { NumberAnimation { duration: 250 * theme.motionScale; } }
 
         layer.enabled: true;
         layer.effect: DropShadow {

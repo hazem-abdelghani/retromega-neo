@@ -16,26 +16,35 @@ Item {
         // Removing every line leaves the playlist empty, which is a
         // supported state - the Background Music setting then just has
         // nothing to play (see the itemCount guards further down).
-
-
-
-
+        // (The theme ships without music files, so the list starts empty.
+        // Two lines pointing at files that were not there made Windows retry
+        // them hundreds of times a second until Pegasus crashed.)
     }
 
+    // Volume Level scales the music: 0.3 is the usual level, 0.05 while a
+    // video is playing
     function volumeCheck() {
+        const scale = theme.volumeScale;
+
         if (settings.get('quietVideo') === true) {
-            bgMusic.volume = 0.3;
+            bgMusic.volume = Math.min(1, 0.3 * scale);
             return;
         }
 
         for (let i = 0; i < videos.length; i++) {
             if (videos[i].playbackState === MediaPlayer.PlayingState) {
-                bgMusic.volume = 0.05;
+                bgMusic.volume = Math.min(1, 0.05 * scale);
                 return;
             }
         }
 
-        bgMusic.volume = 0.3;
+        bgMusic.volume = Math.min(1, 0.3 * scale);
+    }
+
+    Connections {
+        target: theme;
+
+        function onVolumeScaleChanged() { volumeCheck(); }
     }
 
     function registerVideo(video) {
@@ -56,12 +65,13 @@ Item {
     }
 
     Component.onCompleted: {
+        volumeCheck();
         bgMusicTimer.start();
 
         settings.addCallback('bgMusic', function (enabled) {
             // an empty playlist is a valid state (see the note above the
             // PlaylistItems), so don't spin the player up over one
-            if (enabled && bgPlaylist.itemCount > 0) {
+            if (enabled && bgPlaylist.itemCount > 0 && !giveUp) {
                 bgPlaylist.shuffle();
                 bgMusic.play();
             } else {
@@ -74,7 +84,7 @@ Item {
         target: Qt.application;
         function onStateChanged() {
             if (settings.get('bgMusic') === false) return;
-            if (bgPlaylist.itemCount === 0) return;
+            if (bgPlaylist.itemCount === 0 || giveUp) return;
 
             if (Qt.application.state === Qt.ApplicationActive) {
                 if (!isPlaying) bgMusic.play();
@@ -84,11 +94,33 @@ Item {
         }
     }
 
+    // Music files that will not load (missing, or in a format this machine
+    // cannot play) make the looping playlist skip from one to the next at
+    // full speed. When every item has failed in a row, give up and stop
+    // instead of spinning.
+    property int failedInARow: 0;
+    property bool giveUp: false;
+
+    function mediaFailed() {
+        failedInARow++;
+
+        if (failedInARow >= Math.max(1, bgPlaylist.itemCount)) {
+            giveUp = true;
+            bgMusic.stop();
+        }
+    }
+
     Audio {
         id: bgMusic;
 
         volume: 0.3;
         playlist: bgPlaylist;
+
+        onStatusChanged: {
+            if (status === Audio.InvalidMedia) mediaFailed();
+            else if (status === Audio.Loaded || status === Audio.Buffered) failedInARow = 0;
+        }
+
 
         Behavior on volume {
             NumberAnimation { duration: 250; easing.type: Easing.InOutQuad; }
@@ -101,7 +133,7 @@ Item {
         interval: 300;
         repeat: false;
         onTriggered: {
-            if (bgPlaylist.itemCount > 0 && settings.get('bgMusic')) {
+            if (bgPlaylist.itemCount > 0 && !giveUp && settings.get('bgMusic')) {
                 bgPlaylist.shuffle();
                 bgMusic.play();
             }

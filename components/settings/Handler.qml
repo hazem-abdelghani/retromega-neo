@@ -2,32 +2,70 @@ import QtQuick 2.15
 
 Item {
     property var keys: [
-        // Appearance
-        'displayMode', 'cardsSize', 'fontSize', 'colorTheme', 'accentColor', 'overscan', 'collectionLogos', 'logoTitles', 'dropShadow', 'roundedCards', 'swipePaging',
-        // Sound
-        'bgMusic', 'navSounds',
-        // Controls
-        'controllerLayout', 'largeTapTargets',
+        // Layout
+        'displayMode', 'cardsSize', 'fontSize', 'portraitMode', 'rowDensity', 'textAlign', 'scrollbar', 'highlightStyle', 'dividers', 'rowStripes',
+        // Titles
+        'longTitles', 'marqueeSpeed', 'articleStyle', 'cleanTitles', 'regionBadge', 'systemBadge', 'textWeight', 'letterHeadings',
+        // Colors
+        'colorTheme', 'autoTheme', 'accentColor', 'fontColor', 'selectionTextColor',
+        // Cards & Icons
+        'artStyle', 'imageFit', 'dropShadow', 'backgroundBlur', 'favoriteMarker', 'collectionIcons', 'collectionLogos', 'logoTitles',
+        // Screen
+        'overscan', 'dimTimeout', 'burnIn', 'reduceMotion', 'solidPanels', 'pageTransition',
+        // Header & Footer
+        'legendAlign', 'countStyle', 'batteryStyle',
         // Date & Time
-        'twentyFourHour',
+        'twentyFourHour', 'dateFormat', 'clockStyle', 'clockSeconds',
+        // Controls
+        'controllerLayout', 'tapTargetSize', 'haptics', 'swipePaging', 'wrapLists', 'jumpAmount', 'typeToJump', 'confirmLaunch',
+        // Sound
+        'bgMusic', 'navSounds', 'volumeLevel',
         // Media & Artwork
-        'cycleArt', 'preferBox', 'screenshotPreview', 'gameListVideo', 'gameDetailsVideo', 'quietVideo', 'quickVideo', 'attractTitle', 'delayedImage',
+        'cycleArt', 'preferBox', 'screenshotPreview', 'gameListVideo', 'gameDetailsVideo', 'quietVideo', 'quickVideo', 'attractTitle', 'idleAttract', 'idleScreen', 'slideSeconds', 'slideSource', 'delayedImage',
         // Collections
-        'favoritesOnTop', 'showAllGames', 'startOnAllGames', 'showRecents', 'showFavorites'
+        'favoritesOnTop', 'showAllGames', 'startOnAllGames', 'rememberGame', 'showRecents', 'showFavorites'
     ];
 
     // maps the first key of a group to the section title shown above it in
     // the settings list, so related settings are visually grouped together
     property var sections: {
-        'displayMode': 'Appearance',
-        'bgMusic': 'Sound',
-        'controllerLayout': 'Controls',
+        'displayMode': 'Layout',
+        'longTitles': 'Titles',
+        'colorTheme': 'Colors',
+        'artStyle': 'Cards & Icons',
+        'overscan': 'Screen',
+        'countStyle': 'Header & Footer',
         'twentyFourHour': 'Date & Time',
+        'controllerLayout': 'Controls',
+        'bgMusic': 'Sound',
         'cycleArt': 'Media & Artwork',
         'favoritesOnTop': 'Collections',
     }
 
     function sectionTitle(key) { return sections[key]; }
+
+    // The Settings screen shows one tab at a time. Each tab gathers some of
+    // the sections above; the last one also holds the Platforms row and the
+    // reset row.
+    property var tabs: [
+        { title: 'Layout', sections: ['Layout'] },
+        { title: 'Titles', sections: ['Titles'] },
+        { title: 'Colors', sections: ['Colors'] },
+        { title: 'Cards', sections: ['Cards & Icons'] },
+        { title: 'Display', sections: ['Screen', 'Header & Footer', 'Date & Time'] },
+        { title: 'Controls', sections: ['Controls'] },
+        { title: 'Media', sections: ['Sound', 'Media & Artwork'] },
+        { title: 'Library', sections: ['Collections'] }
+    ];
+
+    // the tab a section belongs to (-1 if none)
+    function tabOfSection(sectionName) {
+        for (let i = 0; i < tabs.length; i++) {
+            if (tabs[i].sections.indexOf(sectionName) !== -1) return i;
+        }
+
+        return -1;
+    }
 
     // most settings are simple on/off toggles; a key listed here instead
     // cycles through a fixed list of values (see "options" below) each time
@@ -38,8 +76,38 @@ Item {
         'fontSize': 'select',
         'colorTheme': 'select',
         'accentColor': 'select',
+        'fontColor': 'select',
+        'portraitMode': 'select',
+        'textWeight': 'select',
+        'pageTransition': 'select',
+        'slideSeconds': 'select',
+        'slideSource': 'select',
+        'longTitles': 'select',
+        'idleScreen': 'select',
+        'marqueeSpeed': 'select',
+        'articleStyle': 'select',
+        'legendAlign': 'select',
+        'volumeLevel': 'select',
+        'highlightStyle': 'select',
+        'imageFit': 'select',
+        'jumpAmount': 'select',
+        'autoTheme': 'select',
+        'artStyle': 'select',
+        'rowDensity': 'select',
+        'textAlign': 'select',
+        'favoriteMarker': 'select',
+        'collectionIcons': 'select',
+        'dimTimeout': 'select',
+        'batteryStyle': 'select',
+        'dateFormat': 'select',
+        'selectionTextColor': 'select',
+        'backgroundBlur': 'select',
+        'countStyle': 'select',
+        'clockStyle': 'select',
+        'idleAttract': 'select',
         'overscan': 'select',
         'controllerLayout': 'select',
+        'tapTargetSize': 'select',
         'cycleArt': 'select',
     }
 
@@ -47,10 +115,40 @@ Item {
         'displayMode': ['list', 'sidebar', 'grid', 'gallery'],
         'cardsSize': ['small', 'medium', 'large'],
         'fontSize': ['large', 'medium', 'small'],
-        'colorTheme': ['light', 'dark', 'black', 'sapphire', 'ruby', 'emerald', 'amethyst', 'amber', 'aquamarine', 'diamond'],
+        'colorTheme': ['light', 'dark', 'black', 'contrast', 'sapphire', 'ruby', 'emerald', 'amethyst', 'amber', 'aquamarine', 'diamond'],
         'accentColor': ['default', 'blue', 'green', 'orange', 'red', 'purple', 'pink', 'yellow'],
+        'fontColor': ['default', 'contrast', 'silver', 'blue', 'green', 'orange', 'red', 'purple', 'pink', 'yellow'],
+        'autoTheme': ['off', '6-18', '7-19', '8-20', '8-22'],
+        'artStyle': ['rounded', 'square', 'crt'],
+        'rowDensity': ['compact', 'normal', 'spacious'],
+        'textAlign': ['left', 'center'],
+        'favoriteMarker': ['star', 'heart', 'off'],
+        'collectionIcons': ['original', 'mono'],
+        'dimTimeout': ['off', '1', '2', '5', '10'],
+        'batteryStyle': ['icon', 'both', 'percent', 'off'],
+        'dateFormat': ['dmy', 'mdy', 'ymd'],
+        'highlightStyle': ['bar', 'underline', 'stripe'],
+        'imageFit': ['fit', 'fill', 'stretch'],
+        'jumpAmount': ['letter', '1', '5', '10'],
+        'marqueeSpeed': ['slow', 'normal', 'fast', 'once'],
+        'articleStyle': ['off', 'end', 'front'],
+        'legendAlign': ['left', 'center', 'right'],
+        'volumeLevel': ['low', 'medium', 'high'],
+        'longTitles': ['scroll', 'ellipsis', 'wrap'],
+        'idleScreen': ['slideshow', 'attract'],
+        'textWeight': ['bold', 'semibold', 'regular'],
+        'pageTransition': ['slide', 'fade', 'none'],
+        'slideSeconds': ['3', '5', '7', '15'],
+        'slideSource': ['all', 'favorites', 'collection'],
+        'portraitMode': ['auto', 'always', 'never'],
+        'selectionTextColor': ['default', 'white', 'black', 'yellow', 'orange', 'green', 'cyan', 'pink'],
+        'backgroundBlur': ['off', 'subtle', 'medium', 'strong'],
+        'countStyle': ['slash', 'of', 'off'],
+        'clockStyle': ['both', 'time', 'date', 'off'],
+        'idleAttract': ['off', '1', '2', '5', '10'],
         'overscan': ['off', '2', '4', '6', '8'],
         'controllerLayout': ['switch', 'xbox', 'playstation'],
+        'tapTargetSize': ['smallest', 'smaller', 'small', 'normal', 'large', 'larger', 'largest'],
         'cycleArt': ['all', 'common', 'boxes', 'screens'],
     }
 
@@ -61,12 +159,51 @@ Item {
         'colorTheme': {
             'light': 'Light', 'dark': 'Dark', 'black': 'Black', 'sapphire': 'Sapphire', 'ruby': 'Ruby',
             'emerald': 'Emerald', 'amethyst': 'Amethyst', 'amber': 'Amber', 'aquamarine': 'Aquamarine',
-            'diamond': 'Diamond'
+            'diamond': 'Diamond', 'contrast': 'High Contrast'
         },
+        'fontColor': {
+            'default': 'Default', 'contrast': 'Contrast', 'silver': 'Silver', 'blue': 'Blue', 'green': 'Green',
+            'orange': 'Orange', 'red': 'Red', 'purple': 'Purple', 'pink': 'Pink', 'yellow': 'Yellow'
+        },
+        'autoTheme': { 'off': 'Off', '6-18': '6am - 6pm', '7-19': '7am - 7pm', '8-20': '8am - 8pm', '8-22': '8am - 10pm' },
+        'artStyle': { 'rounded': 'Rounded', 'square': 'Square', 'crt': 'CRT' },
+        'rowDensity': { 'compact': 'Compact', 'normal': 'Normal', 'spacious': 'Spacious' },
+        'textAlign': { 'left': 'Left', 'center': 'Centered' },
+        'favoriteMarker': { 'star': 'Star', 'heart': 'Heart', 'off': 'Hidden' },
+        'collectionIcons': { 'original': 'Original', 'mono': 'Monochrome' },
+        'dimTimeout': { 'off': 'Off', '1': '1 min', '2': '2 min', '5': '5 min', '10': '10 min' },
+        'batteryStyle': { 'icon': 'Icon', 'both': 'Icon & %', 'percent': 'Percent Only', 'off': 'Hidden' },
+        'dateFormat': { 'dmy': 'DD/MM/YYYY', 'mdy': 'MM/DD/YYYY', 'ymd': 'YYYY-MM-DD' },
+        'highlightStyle': { 'bar': 'Filled Bar', 'underline': 'Underline', 'stripe': 'Stripe' },
+        'imageFit': { 'fit': 'Fit', 'fill': 'Fill', 'stretch': 'Stretch' },
+        'jumpAmount': { 'letter': 'By Letter', '1': '1 Game', '5': '5 Games', '10': '10 Games' },
+        'marqueeSpeed': { 'slow': 'Slow', 'normal': 'Normal', 'fast': 'Fast', 'once': 'Once' },
+        'articleStyle': { 'off': 'As Is', 'end': 'Name, The', 'front': 'The Name' },
+        'legendAlign': { 'left': 'Left', 'center': 'Center', 'right': 'Right' },
+        'volumeLevel': { 'low': 'Low', 'medium': 'Medium', 'high': 'High' },
+        'longTitles': { 'scroll': 'Scroll', 'ellipsis': 'Cut with "..."', 'wrap': 'Two Lines' },
+        'idleScreen': { 'slideshow': 'Slideshow', 'attract': 'Attract Mode' },
+        'textWeight': { 'bold': 'Bold', 'semibold': 'Semi-bold', 'regular': 'Regular' },
+        'pageTransition': { 'slide': 'Slide', 'fade': 'Fade', 'none': 'None' },
+        'slideSeconds': { '3': '3 sec', '5': '5 sec', '7': '7 sec', '15': '15 sec' },
+        'slideSource': { 'all': 'All Games', 'favorites': 'Favorites', 'collection': 'Collection' },
+        'portraitMode': { 'auto': 'Auto', 'always': 'Always', 'never': 'Never' },
+        'selectionTextColor': {
+            'default': 'Default', 'white': 'White', 'black': 'Black', 'yellow': 'Yellow',
+            'orange': 'Orange', 'green': 'Green', 'cyan': 'Cyan', 'pink': 'Pink'
+        },
+        'backgroundBlur': { 'off': 'Off', 'subtle': 'Subtle', 'medium': 'Medium', 'strong': 'Strong' },
+        'countStyle': { 'slash': '1/420', 'of': '1 of 420', 'off': 'Hidden' },
+        'clockStyle': { 'both': 'Time & Date', 'time': 'Time Only', 'date': 'Date Only', 'off': 'Hidden' },
+        'idleAttract': { 'off': 'Off', '1': '1 min', '2': '2 min', '5': '5 min', '10': '10 min' },
         'accentColor': { 'default': 'Default', 'blue': 'Blue', 'green': 'Green', 'orange': 'Orange', 'red': 'Red', 'purple': 'Purple', 'pink': 'Pink', 'yellow': 'Yellow' },
         // percent of the screen's width and height left empty on each side
         'overscan': { 'off': 'Off', '2': '2%', '4': '4%', '6': '6%', '8': '8%' },
         'controllerLayout': { 'switch': 'Switch', 'xbox': 'Xbox', 'playstation': 'PlayStation' },
+        'tapTargetSize': {
+            'smallest': 'Smallest', 'smaller': 'Smaller', 'small': 'Small', 'normal': 'Normal',
+            'large': 'Large', 'larger': 'Larger', 'largest': 'Largest'
+        },
         // kept to roughly the width of "Sidebar"/"Gallery" - the value
         // column in SettingsItem is a fixed width and elides past that
         'cycleArt': { 'all': 'All Art', 'common': 'Common', 'boxes': 'Box Art', 'screens': 'Screens' },
@@ -82,7 +219,12 @@ Item {
     function isRelevant(key, mode, allGamesShown) {
         const displayMode = mode ?? get('displayMode');
 
-        if (key === 'cardsSize' || key === 'roundedCards') {
+        // no battery, no Battery setting (a desktop, say)
+        if (key === 'batteryStyle') {
+            return !isNaN(api.device.batteryPercent);
+        }
+
+        if (key === 'cardsSize' || key === 'artStyle') {
             return displayMode === 'grid' || displayMode === 'gallery';
         }
 
@@ -112,6 +254,15 @@ Item {
 
     function type(key) { return types[key] ?? 'toggle'; }
     function title(key) { return titles[key]; }
+
+    // Reset to Defaults: puts every setting back to the value it has on a
+    // fresh install
+    function resetAll() {
+        for (const key of keys) {
+            set(key, defaults[key]);
+        }
+    }
+
     function toggle(key) { set(key, !values[key]); }
 
     // step defaults to +1 (Accept's behaviour); Left/Right on the settings
@@ -250,10 +401,54 @@ Item {
         'navSounds': true,
         'colorTheme': 'light',
         'accentColor': 'default',
+        'fontColor': 'default',
+        'portraitMode': 'auto',
+        'rowStripes': false,
+        'systemBadge': false,
+        'solidPanels': false,
+        'textWeight': 'bold',
+        'pageTransition': 'slide',
+        'slideSeconds': '7',
+        'slideSource': 'all',
+        'cleanTitles': true,
+        'regionBadge': false,
+        'letterHeadings': false,
+        'typeToJump': true,
+        'longTitles': 'scroll',
+        'idleScreen': 'slideshow',
+        'confirmLaunch': false,
+        'marqueeSpeed': 'normal',
+        'articleStyle': 'off',
+        'legendAlign': 'left',
+        'volumeLevel': 'medium',
+        'scrollbar': true,
+        'highlightStyle': 'bar',
+        'imageFit': 'fit',
+        'jumpAmount': 'letter',
+        'dividers': true,
+        'wrapLists': false,
+        'autoTheme': 'off',
+        'artStyle': 'rounded',
+        'rowDensity': 'normal',
+        'textAlign': 'left',
+        'favoriteMarker': 'star',
+        'collectionIcons': 'original',
+        'dimTimeout': 'off',
+        'batteryStyle': 'icon',
+        'dateFormat': 'dmy',
+        'burnIn': false,
+        'reduceMotion': false,
+        'haptics': false,
+        'selectionTextColor': 'default',
+        'backgroundBlur': 'off',
+        'countStyle': 'slash',
+        'clockStyle': 'both',
+        'clockSeconds': false,
+        'idleAttract': 'off',
+        'rememberGame': false,
         'overscan': 'off',
         'controllerLayout': 'xbox',
-        // off by default: it makes the footer and header bigger
-        'largeTapTargets': false,
+        'tapTargetSize': 'normal',
         'twentyFourHour': false,
         'fontSize': 'medium',
         'preferBox': true,
@@ -264,7 +459,6 @@ Item {
         'dropShadow': true,
         // on by default: this is how the cards have always looked, and the
         // setting exists to trade that away for speed, not the other way round
-        'roundedCards': true,
         // on by default: one collection/game/row per swipe, like paging
         // through photos. Off gives back free-scrolling flicks
         'swipePaging': true,
@@ -288,9 +482,54 @@ Item {
         'navSounds': null,
         'colorTheme': null,
         'accentColor': null,
+        'fontColor': null,
+        'portraitMode': null,
+        'rowStripes': null,
+        'systemBadge': null,
+        'solidPanels': null,
+        'textWeight': null,
+        'pageTransition': null,
+        'slideSeconds': null,
+        'slideSource': null,
+        'cleanTitles': null,
+        'regionBadge': null,
+        'letterHeadings': null,
+        'typeToJump': null,
+        'longTitles': null,
+        'idleScreen': null,
+        'confirmLaunch': null,
+        'marqueeSpeed': null,
+        'articleStyle': null,
+        'legendAlign': null,
+        'volumeLevel': null,
+        'scrollbar': null,
+        'highlightStyle': null,
+        'imageFit': null,
+        'jumpAmount': null,
+        'dividers': null,
+        'wrapLists': null,
+        'autoTheme': null,
+        'artStyle': null,
+        'rowDensity': null,
+        'textAlign': null,
+        'favoriteMarker': null,
+        'collectionIcons': null,
+        'dimTimeout': null,
+        'batteryStyle': null,
+        'dateFormat': null,
+        'burnIn': null,
+        'reduceMotion': null,
+        'haptics': null,
+        'selectionTextColor': null,
+        'backgroundBlur': null,
+        'countStyle': null,
+        'clockStyle': null,
+        'clockSeconds': null,
+        'idleAttract': null,
+        'rememberGame': null,
         'overscan': null,
         'controllerLayout': null,
-        'largeTapTargets': null,
+        'tapTargetSize': null,
         'twentyFourHour': null,
         'fontSize': null,
         'preferBox': null,
@@ -299,7 +538,6 @@ Item {
         'quietVideo': null,
         'quickVideo': null,
         'dropShadow': null,
-        'roundedCards': null,
         'swipePaging': null,
         'logoTitles': null,
         'attractTitle': null,
@@ -321,9 +559,54 @@ Item {
         'navSounds': [],
         'colorTheme': [],
         'accentColor': [],
+        'fontColor': [],
+        'portraitMode': [],
+        'rowStripes': [],
+        'systemBadge': [],
+        'solidPanels': [],
+        'textWeight': [],
+        'pageTransition': [],
+        'slideSeconds': [],
+        'slideSource': [],
+        'cleanTitles': [],
+        'regionBadge': [],
+        'letterHeadings': [],
+        'typeToJump': [],
+        'longTitles': [],
+        'idleScreen': [],
+        'confirmLaunch': [],
+        'marqueeSpeed': [],
+        'articleStyle': [],
+        'legendAlign': [],
+        'volumeLevel': [],
+        'scrollbar': [],
+        'highlightStyle': [],
+        'imageFit': [],
+        'jumpAmount': [],
+        'dividers': [],
+        'wrapLists': [],
+        'autoTheme': [],
+        'artStyle': [],
+        'rowDensity': [],
+        'textAlign': [],
+        'favoriteMarker': [],
+        'collectionIcons': [],
+        'dimTimeout': [],
+        'batteryStyle': [],
+        'dateFormat': [],
+        'burnIn': [],
+        'reduceMotion': [],
+        'haptics': [],
+        'selectionTextColor': [],
+        'backgroundBlur': [],
+        'countStyle': [],
+        'clockStyle': [],
+        'clockSeconds': [],
+        'idleAttract': [],
+        'rememberGame': [],
         'overscan': [],
         'controllerLayout': [],
-        'largeTapTargets': [],
+        'tapTargetSize': [],
         'twentyFourHour': [],
         'fontSize': [],
         'preferBox': [],
@@ -332,7 +615,6 @@ Item {
         'quietVideo': [],
         'quickVideo': [],
         'dropShadow': [],
-        'roundedCards': [],
         'swipePaging': [],
         'logoTitles': [],
         'attractTitle': [],
@@ -352,9 +634,54 @@ Item {
         'navSounds': 'Navigation Sounds',
         'colorTheme': 'Theme',
         'accentColor': 'Accent Color',
+        'fontColor': 'Font Color',
+        'portraitMode': 'Portrait Layout',
+        'rowStripes': 'Alternating Row Shading',
+        'systemBadge': 'System Badge',
+        'solidPanels': 'Reduce Transparency',
+        'textWeight': 'Text Weight',
+        'pageTransition': 'Page Transitions',
+        'slideSeconds': 'Slide Time',
+        'slideSource': 'Slides From',
+        'cleanTitles': 'Clean Titles',
+        'regionBadge': 'Region Badge',
+        'letterHeadings': 'Letter Headings',
+        'typeToJump': 'Type to Jump',
+        'longTitles': 'Long Titles',
+        'idleScreen': 'Screensaver Style',
+        'confirmLaunch': 'Confirm Before Launching',
+        'marqueeSpeed': 'Marquee Speed',
+        'articleStyle': 'Titles Starting with "The"',
+        'legendAlign': 'Button Legend Position',
+        'volumeLevel': 'Volume Level',
+        'scrollbar': 'Scrollbar',
+        'highlightStyle': 'Highlight Style',
+        'imageFit': 'Artwork Fit',
+        'jumpAmount': 'Shoulder Button Jump',
+        'dividers': 'Divider Lines',
+        'wrapLists': 'Wrap Around Lists',
+        'autoTheme': 'Auto Light/Dark',
+        'artStyle': 'Cover Art Style',
+        'rowDensity': 'Row Density',
+        'textAlign': 'List Text Alignment',
+        'favoriteMarker': 'Favorite Marker',
+        'collectionIcons': 'Collection Icons',
+        'dimTimeout': 'Dim Screen When Idle',
+        'batteryStyle': 'Battery',
+        'dateFormat': 'Date Format',
+        'burnIn': 'Burn-in Protection',
+        'reduceMotion': 'Reduce Motion',
+        'haptics': 'Tactile Feedback',
+        'selectionTextColor': 'Selection Text Color',
+        'backgroundBlur': 'Background Blur',
+        'countStyle': 'Game Count',
+        'clockStyle': 'Clock',
+        'clockSeconds': 'Show Seconds',
+        'idleAttract': 'Idle Screensaver',
+        'rememberGame': 'Remember Last Game',
         'overscan': 'Overscan Margin',
         'controllerLayout': 'Controller Layout',
-        'largeTapTargets': 'Larger Tap Targets',
+        'tapTargetSize': 'Tap Target Size',
         'twentyFourHour': 'Use 24-Hour Format',
         'fontSize': 'Font Size',
         'cycleArt': 'Cycle Art Types',
@@ -365,7 +692,6 @@ Item {
         'quietVideo': 'Silent Videos',
         'quickVideo': 'Shorter Video Delay',
         'dropShadow': 'Artwork Drop Shadow',
-        'roundedCards': 'Rounded Card Corners',
         'swipePaging': 'Swipe Paging',
         'logoTitles': 'Replace Game Names with Logos',
         'attractTitle': 'Game Title on Attract Mode',

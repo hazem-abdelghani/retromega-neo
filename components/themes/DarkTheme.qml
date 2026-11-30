@@ -49,6 +49,7 @@ Item {
     property string sortButtonColorDark: '#cccccc';
 
     // footer
+    property string buttonColor: '#444444';
     property string buttonLetterColor: '#000000';
     property string buttonLabelColor: '#80ffffff';
     property string footerCountColor: '#646464';

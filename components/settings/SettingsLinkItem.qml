@@ -6,6 +6,12 @@ import QtQuick 2.15
 // value column instead of a toggle glyph or an option label.
 Item {
     property string title: '';
+    // the symbol on the right: a chevron for a row that opens a panel, a
+    // circular arrow for a Reset row
+    property string glyph: '\u203A';
+    property real glyphSize: .5;
+    // a Reset row waiting for its confirming press
+    property bool warn: false;
 
     readonly property bool isCurrent: active && settingsListView.currentIndex === index;
 
@@ -32,13 +38,13 @@ Item {
     Text {
         text: title;
         verticalAlignment: Text.AlignVCenter;
-        color: isCurrent ? theme.current.focusTextColor : theme.current.blurTextColor;
+        color: warn ? '#e5534b' : (isCurrent ? theme.selectedText : theme.current.blurTextColor);
         height: parent.height;
 
         font {
             pixelSize: parent.height * .43;
             letterSpacing: -0.3;
-            bold: true;
+            weight: theme.fontWeight;
         }
 
         anchors {
@@ -52,15 +58,15 @@ Item {
     Text {
         id: chevron;
 
-        text: '\u203A';
+        text: glyph;
         verticalAlignment: Text.AlignVCenter;
         horizontalAlignment: Text.AlignRight;
-        color: theme.current.accentColor;
+        color: warn ? '#e5534b' : theme.current.accentColor;
         height: parent.height;
         width: parent.height * .6;
 
         font {
-            pixelSize: parent.height * .5;
+            pixelSize: parent.height * glyphSize;
             bold: true;
         }
 

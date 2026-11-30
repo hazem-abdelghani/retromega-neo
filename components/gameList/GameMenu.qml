@@ -16,14 +16,24 @@ Item {
     property bool open: false;
     property int selected: 0;
 
-    // 'launch', 'favorite' or 'details'
+    // 'launch', 'favorite', 'details', 'top' or 'favoritesOnly'
     signal chosen(string action);
 
-    readonly property var entries: [
-        { action: 'launch', label: 'Launch' },
-        { action: 'favorite', label: (currentGame && currentGame.favorite) ? 'Remove from Favorites' : 'Add to Favorites' },
-        { action: 'details', label: 'Details' }
-    ]
+    readonly property var entries: {
+        const list = [
+            { action: 'launch', label: 'Launch' },
+            { action: 'favorite', label: (currentGame && currentGame.favorite) ? 'Remove from Favorites' : 'Add to Favorites' },
+            { action: 'details', label: 'Details' },
+            { action: 'top', label: 'Jump to First Game' }
+        ];
+
+        // the Favorites collection is already only favorites
+        if (currentShortName !== 'favorites') {
+            list.push({ action: 'favoritesOnly', label: favoritesOnly ? 'Show All Games' : 'Show Favorites Only' });
+        }
+
+        return list;
+    }
 
     function show() {
         selected = 0;
@@ -64,7 +74,8 @@ Item {
     // dims the screen; a tap on it closes the menu
     Rectangle {
         anchors.fill: parent;
-        color: '#b0000000';
+        // (Reduce Transparency: nearly opaque)
+        color: theme.solidPanels ? '#f2000000' : '#b0000000';
 
         MouseArea {
             anchors.fill: parent;

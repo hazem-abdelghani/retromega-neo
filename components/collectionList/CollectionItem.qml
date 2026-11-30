@@ -94,7 +94,7 @@ Item {
         visible: !showLogo;
         text: modelData.name;
         color: theme.current.titleColor;
-        width: safeArea.width * .46;
+        width: safeArea.width * (theme.portrait ? .9 : .46);
         wrapMode: Text.WordWrap;
         lineHeight: 0.8;
 
@@ -107,7 +107,7 @@ Item {
             verticalCenter: parent.verticalCenter;
             left: parent.left;
             leftMargin: 30;
-            verticalCenterOffset: -5;
+            verticalCenterOffset: -5 + (theme.portrait ? -safeArea.height * .2 : 0);
         }
     }
 
@@ -130,20 +130,34 @@ Item {
         // x devicePixelRatio: decode at the final physical pixel height
         sourceSize.height: Math.round(safeArea.height * .15 * Screen.devicePixelRatio);
 
-        layer.enabled: logoDropShadow;
-        layer.effect: DropShadow {
-            color: '#30000000';
-            verticalOffset: 10;
-            radius: 20;
-            samples: 41;
-            cached: true;
+        // Collection Icons: Monochrome tints the whole logo in the theme's text
+        // color instead of drawing it in its own colors (and without a shadow)
+        layer.enabled: logoDropShadow || theme.monoIcons;
+        layer.effect: theme.monoIcons ? monoEffect : shadowEffect;
+
+        Component {
+            id: shadowEffect;
+
+            DropShadow {
+                color: '#30000000';
+                verticalOffset: 10;
+                radius: 20;
+                samples: 41;
+                cached: true;
+            }
+        }
+
+        Component {
+            id: monoEffect;
+
+            ColorOverlay { color: theme.current.readableTextColor; }
         }
 
         anchors {
             verticalCenter: parent.verticalCenter;
             left: parent.left;
             leftMargin: 30;
-            verticalCenterOffset: -5;
+            verticalCenterOffset: -5 + (theme.portrait ? -safeArea.height * .2 : 0);
         }
     }
 
@@ -171,7 +185,7 @@ Item {
             top: showLogo ? undefined : title.bottom;
             topMargin: showLogo ? undefined : safeArea.height * .02;
             bottom: showLogo ? parent.bottom : undefined;
-            bottomMargin: showLogo ? safeArea.height * .05 : undefined;
+            bottomMargin: showLogo ? safeArea.height * (theme.portrait ? .52 : .05) : undefined;
         }
 
         font {
@@ -244,8 +258,9 @@ Item {
             }
         }
 
-        width: safeArea.width * .50;
-        height: safeArea.height * .65;
+        // Portrait Layout: the device art sits across the bottom, under the name
+        width: safeArea.width * (theme.portrait ? .90 : .50);
+        height: safeArea.height * (theme.portrait ? .38 : .65);
         fillMode: Image.PreserveAspectFit;
         horizontalAlignment: Image.AlignHCenter;
         asynchronous: true;
@@ -255,15 +270,16 @@ Item {
         // far larger than the slot it's drawn in, and the carousel holds
         // several of these at once. Decoded at the final physical pixel size
         // (x devicePixelRatio) so it is only ever scaled down, never up
-        sourceSize.width: Math.round(safeArea.width * .50 * Screen.devicePixelRatio);
-        sourceSize.height: Math.round(safeArea.height * .65 * Screen.devicePixelRatio);
+        sourceSize.width: Math.round(safeArea.width * (theme.portrait ? .90 : .50) * Screen.devicePixelRatio);
+        sourceSize.height: Math.round(safeArea.height * (theme.portrait ? .38 : .65) * Screen.devicePixelRatio);
         visible: true;
 
         anchors {
             verticalCenter: parent.verticalCenter;
-            verticalCenterOffset: 10;
-            right: parent.right;
+            verticalCenterOffset: theme.portrait ? safeArea.height * .2 : 10;
+            right: theme.portrait ? undefined : parent.right;
             rightMargin: safeArea.width * .02;
+            horizontalCenter: theme.portrait ? parent.horizontalCenter : undefined;
         }
     }
 }

@@ -1,5 +1,7 @@
 import QtQuick 2.15
 
+import '../themes' as Themes
+
 Item {
     property alias sidebarListView: sidebarListView;
     property bool sidebarFocused: true;
@@ -23,7 +25,7 @@ Item {
         delegate: lvSidebarDelegate;
         currentIndex: currentCollectionIndex;
         clip: true;
-        highlightMoveDuration: 150;
+        highlightMoveDuration: 150 * theme.motionScale;
         highlightRangeMode: ListView.ApplyRange;
         preferredHighlightBegin: itemHeight;
         preferredHighlightEnd: height - itemHeight;
@@ -45,23 +47,11 @@ Item {
         // the range settings never got to do anything, and every single step
         // yanked the whole list so the selection stayed pinned to the middle.
 
-        highlight: Rectangle {
-            color: theme.current.highlightColor;
-            radius: 0;
+        highlight: Themes.RowHighlight {
+            stripeOnBar: true;
+            markVisible: sidebarFocused;
             width: sidebarListView.width;
             opacity: sidebarFocused ? 1 : 0.5;
-
-            Rectangle {
-                width: 4;
-                color: theme.current.accentColor;
-                visible: sidebarFocused;
-
-                anchors {
-                    left: parent.left;
-                    top: parent.top;
-                    bottom: parent.bottom;
-                }
-            }
         }
     }
 

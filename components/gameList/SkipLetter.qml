@@ -34,7 +34,7 @@ Item {
         Text {
             id: letterText;
 
-            text: letter;
+            text: letter ?? '';
             color: theme.current.detailsColor;
 
             font {
@@ -50,7 +50,7 @@ Item {
 
         Behavior on opacity {
             enabled: fade;
-            PropertyAnimation { easing.type: Easing.InCubic; duration: 333; }
+            PropertyAnimation { easing.type: Easing.InCubic; duration: 333 * theme.motionScale; }
         }
     }
 }

@@ -8,6 +8,10 @@ Item {
     property string imageSource: '';
     property bool delayedImage: false;
     property bool active: true;
+    // Artwork Fit: Fit shows the whole picture, Fill crops it to cover the
+    // panel, Stretch squeezes it to the panel's shape
+    readonly property int fitMode: theme.imageFit === 'fill' ? Image.PreserveAspectCrop
+        : (theme.imageFit === 'stretch' ? Image.Stretch : Image.PreserveAspectFit);
 
     // Decode bound for the two Images below, both of which are drawn at 75%
     // of this panel. A scraped box front is routinely 1500x2100, which costs
@@ -90,7 +94,7 @@ Item {
 
         // invisible - displayed by the rounded element
         visible: false;
-        fillMode: Image.PreserveAspectFit;
+        fillMode: fitMode;
         // Loaded off the GUI thread. This used to be a synchronous load, and
         // since it's assigned the same url boxartImage has just finished
         // loading, "synchronous" meant a full PNG decode on the GUI thread
@@ -114,7 +118,7 @@ Item {
 
         // invisible - boxartBuffer is shown and updated to prevent flickering
         visible: false;
-        fillMode: Image.PreserveAspectFit;
+        fillMode: fitMode;
         asynchronous: true;
         cache: true;
         sourceSize.width: decodeWidth;
@@ -150,8 +154,9 @@ Item {
             color: 'white';
             radius: 10;
             anchors.centerIn: parent;
-            width: boxartBuffer.paintedWidth;
-            height: boxartBuffer.paintedHeight;
+            // (a cropped picture paints larger than its box)
+            width: Math.min(boxartBuffer.paintedWidth, boxartBuffer.width);
+            height: Math.min(boxartBuffer.paintedHeight, boxartBuffer.height);
         }
     }
 

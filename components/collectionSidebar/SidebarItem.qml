@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Window 2.15
+import QtGraphicalEffects 1.12
 
 Item {
     property bool isCurrent: sidebarListView.currentIndex === index;
@@ -57,6 +58,9 @@ Item {
         sourceSize.width: Math.round(parent.height * .62 * Screen.devicePixelRatio);
         sourceSize.height: Math.round(parent.height * .62 * Screen.devicePixelRatio);
         opacity: 1;
+        // Collection Icons: Monochrome tints the icon in the theme's text color
+        layer.enabled: theme.monoIcons;
+        layer.effect: ColorOverlay { color: theme.current.readableTextColor; }
         width: parent.height * .62;
         height: parent.height * .62;
         x: sidebarFocused ? 16 : (parent.width - width) / 2;
@@ -91,12 +95,12 @@ Item {
         text: modelData.name;
         elide: Text.ElideRight;
         verticalAlignment: Text.AlignVCenter;
-        color: isCurrent ? theme.current.focusTextColor : theme.current.blurTextColor;
+        color: isCurrent ? theme.selectedText : theme.current.blurTextColor;
         height: parent.height;
         opacity: sidebarFocused ? 1 : 0;
 
         Behavior on opacity {
-            NumberAnimation { duration: 260; easing.type: Easing.InOutQuad; }
+            NumberAnimation { duration: 260 * theme.motionScale; easing.type: Easing.InOutQuad; }
         }
 
         font {
@@ -104,7 +108,7 @@ Item {
             // previously doubled per an earlier request; halved back down since it was too big at every font-scale setting
             pixelSize: gameScroll.gamesListView.height * .12 * theme.fontScale * .43;
             letterSpacing: -0.3;
-            bold: isCurrent;
+            weight: isCurrent ? theme.fontWeight : Font.Normal;
         }
 
         anchors {
@@ -119,7 +123,7 @@ Item {
     // divider under Favorites, separating the meta-collections (All Games,
     // Last Played, Favorites) from the actual console list below
     Rectangle {
-        visible: modelData.shortName === 'favorites';
+        visible: theme.dividers && modelData.shortName === 'favorites';
         color: theme.current.dividerColor;
         height: 1;
         opacity: 0.7;

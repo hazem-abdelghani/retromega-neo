@@ -2,6 +2,9 @@ import QtQuick 2.15
 import QtQuick.Window 2.15
 import QtGraphicalEffects 1.12
 
+import '../media' as Media
+import '../swipe' as Swipe
+
 // Grid layout for the Game List screen (Display Mode: Grid), showing box
 // art in a multi-column grid instead of List mode's single-column list +
 // large art preview. Concept and card styling (rounded art, focus border,
@@ -73,7 +76,8 @@ Item {
     // smaller cards, fewer columns means bigger cards, since cell size is
     // always derived from the available width divided by this number
     readonly property var columnsBySize: { 'small': 7, 'medium': 5, 'large': 4 };
-    readonly property int columns: columnsBySize[cardsSize] ?? 5;
+    // (two fewer columns in Portrait Layout, where the screen is narrow)
+    readonly property int columns: Math.max(2, (columnsBySize[cardsSize] ?? 5) - (theme.portrait ? 2 : 0));
 
     // tracked as a real QML property (rather than re-reading settings.get()
     // inline in each cell's image source binding) so toggling the setting
@@ -94,18 +98,18 @@ Item {
     // is a screenful of both. Turning this off drops the mask entirely and
     // draws the art square, which is the cheaper way to render the grid on a
     // slower device.
-    property bool roundedCards: settings.get('roundedCards');
+    // (Cover Art Style: Square draws no mask, Rounded and CRT do)
+    readonly property bool roundedCards: theme.artStyle !== 'square';
+    readonly property bool crt: theme.artStyle === 'crt';
 
     function logoTitlesCallback(value) { logoTitles = value; }
     function logoDropShadowCallback(value) { logoDropShadow = value; }
-    function roundedCardsCallback(value) { roundedCards = value; }
 
     Component.onCompleted: {
         settings.addCallback('preferBox', preferBoxCallback);
         settings.addCallback('cardsSize', cardsSizeCallback);
         settings.addCallback('logoTitles', logoTitlesCallback);
         settings.addCallback('dropShadow', logoDropShadowCallback);
-        settings.addCallback('roundedCards', roundedCardsCallback);
 
         grid.currentIndex = currentGameIndex;
         // positionViewAtIndex(-1) warns and does nothing useful; -1 is the
@@ -120,7 +124,6 @@ Item {
         settings.removeCallback('cardsSize', cardsSizeCallback);
         settings.removeCallback('logoTitles', logoTitlesCallback);
         settings.removeCallback('dropShadow', logoDropShadowCallback);
-        settings.removeCallback('roundedCards', roundedCardsCallback);
     }
 
     property var imageAssetTypes: [
@@ -237,7 +240,9 @@ Item {
                 // the decode bound requested below, not the art's own
                 // dimensions, while implicitWidth/implicitHeight still carry
                 // the loaded image's real (aspect-preserving) size
-                readonly property real aspect: (gridImage.status === Image.Ready && gridImage.implicitHeight > 0)
+                // (Fit sizes the card to its art; Fill and Stretch give every
+                // card the same shape and make the art cover it)
+                readonly property real aspect: (theme.imageFit === 'fit' && gridImage.status === Image.Ready && gridImage.implicitHeight > 0)
                     ? (gridImage.implicitWidth / gridImage.implicitHeight)
                     : (1 / 1.32);
 
@@ -245,8 +250,8 @@ Item {
                 height: (maxWidth / maxHeight > aspect) ? maxHeight : (maxWidth / aspect);
                 anchors.centerIn: parent;
 
-                Behavior on width { enabled: cell.animateSize; NumberAnimation { duration: 150; } }
-                Behavior on height { enabled: cell.animateSize; NumberAnimation { duration: 150; } }
+                Behavior on width { enabled: cell.animateSize; NumberAnimation { duration: 150 * theme.motionScale; } }
+                Behavior on height { enabled: cell.animateSize; NumberAnimation { duration: 150 * theme.motionScale; } }
 
                 Rectangle {
                     id: cardBg;
@@ -262,7 +267,7 @@ Item {
                     text: title ? title.charAt(0).toUpperCase() : '';
                     color: theme.current.blurTextColor;
 
-                    Behavior on opacity { NumberAnimation { duration: 150; } }
+                    Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
 
                     font {
                         pixelSize: parent.height * .22;
@@ -274,7 +279,8 @@ Item {
                     id: gridImage;
                     anchors.fill: parent;
                     source: gameGridRoot.imageFor(assets);
-                    fillMode: Image.PreserveAspectFit;
+                    fillMode: theme.imageFit === 'fill' ? Image.PreserveAspectCrop
+                        : (theme.imageFit === 'stretch' ? Image.Stretch : Image.PreserveAspectFit);
                     asynchronous: true;
                     smooth: true;
                     cache: true;
@@ -302,7 +308,7 @@ Item {
                         if (status !== Image.Loading) cell.animateSize = true;
                     }
 
-                    Behavior on opacity { NumberAnimation { duration: 150; } }
+                    Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
                 }
 
                 // Loader rather than just hiding these: a ShaderEffect claims
@@ -322,7 +328,7 @@ Item {
                             Rectangle {
                                 id: gridMask;
                                 anchors.fill: parent;
-                                radius: 10;
+                                radius: gameGridRoot.crt ? 22 : 10;
                                 visible: false;
                             }
 
@@ -333,6 +339,14 @@ Item {
                             }
                         }
                     }
+                }
+
+                Loader {
+                    anchors.fill: parent;
+                    active: gameGridRoot.crt;
+                    visible: gridImage.status === Image.Ready;
+
+                    sourceComponent: Media.CrtFrame { radius: 22; }
                 }
 
                 Rectangle {
@@ -350,7 +364,7 @@ Item {
                         GradientStop { position: 1.0; color: '#cc000000'; }
                     }
 
-                    Behavior on opacity { NumberAnimation { duration: 120; } }
+                    Behavior on opacity { NumberAnimation { duration: 120 * theme.motionScale; } }
                 }
 
                 Rectangle {
@@ -363,7 +377,7 @@ Item {
                     }
                     opacity: cell.isCurrent ? 1 : 0;
 
-                    Behavior on opacity { NumberAnimation { duration: 120; } }
+                    Behavior on opacity { NumberAnimation { duration: 120 * theme.motionScale; } }
                 }
 
                 // Marquee title: only ever shown for the current card (same
@@ -378,7 +392,8 @@ Item {
                     clip: true;
                     height: gridTitleText1.implicitHeight;
 
-                    property bool needsScroll: gridTitleText1.implicitWidth > gridTitleContainer.width;
+                    // (no scrolling title with Reduce Motion: it is just elided)
+                    property bool needsScroll: theme.motionScale > 0 && theme.longTitles === 'scroll' && gridTitleText1.implicitWidth > gridTitleContainer.width;
                     property real scrollOffset: 0;
                     property real cycleWidth: gridTitleText1.implicitWidth + gridTitleSep.implicitWidth;
                     // recycled delegates swap games under the same cell, so
@@ -395,16 +410,19 @@ Item {
 
                     Text {
                         id: gridTitleText1;
-                        text: title;
+                        text: theme.displayTitle(title);
                         color: '#ffffff';
                         elide: gridTitleContainer.needsScroll ? Text.ElideNone : Text.ElideRight;
+                        // Long Titles: Two Lines wraps instead of cutting
+                        wrapMode: theme.longTitles === 'wrap' ? Text.WordWrap : Text.NoWrap;
+                        maximumLineCount: theme.longTitles === 'wrap' ? 2 : 1;
                         horizontalAlignment: Text.AlignHCenter;
                         width: gridTitleContainer.needsScroll ? implicitWidth : gridTitleContainer.width;
                         x: -gridTitleContainer.scrollOffset;
 
                         font {
                             pixelSize: art.height * .075;
-                            bold: true;
+                            weight: theme.fontWeight;
                         }
                     }
 
@@ -417,26 +435,26 @@ Item {
 
                         font {
                             pixelSize: art.height * .075;
-                            bold: true;
+                            weight: theme.fontWeight;
                         }
                     }
 
                     Text {
                         id: gridTitleText2;
-                        text: title;
+                        text: theme.displayTitle(title);
                         color: '#ffffff';
                         visible: gridTitleContainer.needsScroll;
                         x: gridTitleText1.implicitWidth + gridTitleSep.implicitWidth - gridTitleContainer.scrollOffset;
 
                         font {
                             pixelSize: art.height * .075;
-                            bold: true;
+                            weight: theme.fontWeight;
                         }
                     }
 
                     SequentialAnimation {
                         id: gridTitleMarqueeAnim;
-                        loops: Animation.Infinite;
+                        loops: theme.marqueeOnce ? 1 : Animation.Infinite;
                         running: false;
 
                         PropertyAction {
@@ -452,7 +470,7 @@ Item {
                             property: "scrollOffset";
                             from: 0;
                             to: gridTitleContainer.cycleWidth;
-                            duration: gridTitleContainer.cycleWidth * 22;
+                            duration: gridTitleContainer.cycleWidth * theme.marqueeMs;
                             easing.type: Easing.Linear;
                         }
                     }
@@ -518,13 +536,28 @@ Item {
                     }
                 }
 
+                // System Badge and Region Badge, at the top-right of the cover
+                // (to the left of the favorite mark when there is one)
+                BadgeRow {
+                    systemText: typeof collections === 'undefined' ? '' : theme.systemLabelOf(collections);
+                    regionText: theme.regionBadge ? theme.regionOf(title) : '';
+                    pill: Math.max(12, parent.height * .075);
+
+                    anchors {
+                        top: parent.top;
+                        topMargin: 8;
+                        right: parent.right;
+                        rightMargin: 8 + ((cell.showFavorite && theme.favoriteMarker !== 'off') ? parent.height * .09 + 8 : 0);
+                    }
+                }
+
                 Text {
                     // shown on every favorited card, the same way List mode
                     // marks every favorited row. It used to be gated on
                     // isCurrent, which made the grid the only view where you
                     // couldn't see your favorites at a glance.
-                    visible: cell.showFavorite;
-                    text: glyphs.favorite;
+                    visible: cell.showFavorite && theme.favoriteMarker !== 'off';
+                    text: theme.favoriteMarker === 'star' ? glyphs.fullStar : glyphs.favorite;
                     color: '#ffffff';
                     style: Text.Outline;
                     styleColor: '#99000000';
@@ -568,6 +601,18 @@ Item {
                     openGameMenu();
                 }
             }
+        }
+    }
+
+    // Scroll Indicator
+    Swipe.ScrollThumb {
+        target: grid;
+
+        anchors {
+            right: grid.right;
+            rightMargin: 2;
+            top: grid.top;
+            bottom: grid.bottom;
         }
     }
 

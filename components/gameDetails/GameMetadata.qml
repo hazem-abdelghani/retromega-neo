@@ -35,7 +35,7 @@ Item {
 
     property string titleText: {
         if (!currentGame) return '';
-        return currentGame.title;
+        return theme.displayTitle(currentGame.title);
     }
 
     Text {

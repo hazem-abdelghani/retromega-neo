@@ -40,7 +40,7 @@ Item {
         opacity: theme.current.bgOpacity;
 
         Behavior on color {
-            ColorAnimation { duration: 335; easing.type: Easing.InOutQuad; }
+            ColorAnimation { duration: 335 * theme.motionScale; easing.type: Easing.InOutQuad; }
         }
     }
 
@@ -54,7 +54,7 @@ Item {
         preferredHighlightBegin: 0;
         preferredHighlightEnd: parent.width;
         snapMode: ListView.SnapToItem;
-        highlightMoveDuration: 225;
+        highlightMoveDuration: 225 * theme.motionScale;
         highlightMoveVelocity: -1;
         spacing: 50;
         anchors.fill: parent;

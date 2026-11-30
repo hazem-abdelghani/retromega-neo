@@ -76,17 +76,17 @@ Item {
         text: settingKey !== '' ? settings.title(settingKey) : '';
         verticalAlignment: Text.AlignVCenter;
         color: (active && settingsListView.currentIndex === index)
-            ? theme.current.focusTextColor
+            ? theme.selectedText
             : theme.current.blurTextColor;
         height: parent.height;
         opacity: rowEnabled ? 1.0 : 0.35;
 
-        Behavior on opacity { NumberAnimation { duration: 150; } }
+        Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
 
         font {
             pixelSize: parent.height * .43;
             letterSpacing: -0.3;
-            bold: true;
+            weight: theme.fontWeight;
         }
 
         anchors {
@@ -107,11 +107,12 @@ Item {
 
         // wide enough for the longest choice ("Aquamarine", "PlayStation") between
         // the two arrows, which each take .6 of a row's height
-        width: parent.height * 4.4;
+        // (never more than 42% of the row, so a narrow window keeps room for the title)
+        width: Math.min(parent.height * 4.4, parent.width * .42);
         height: parent.height;
         opacity: rowEnabled ? 1.0 : 0.35;
 
-        Behavior on opacity { NumberAnimation { duration: 150; } }
+        Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
 
         anchors {
             right: parent.right;
@@ -171,7 +172,7 @@ Item {
             font {
                 pixelSize: parent.height * .34;
                 letterSpacing: -0.3;
-                bold: true;
+                weight: theme.fontWeight;
             }
         }
     }
@@ -195,7 +196,7 @@ Item {
 
             font {
                 pixelSize: valueColumn.height * .6;
-                bold: true;
+                weight: theme.fontWeight;
             }
 
             MouseArea {
@@ -223,7 +224,8 @@ Item {
         // model shrinks (the Reorder section disappearing, say) a delegate can
         // briefly still be holding an index past the end of the new array, and
         // reading .isHeader off undefined threw
-        visible: settingKey !== ''
+        visible: theme.dividers
+            && settingKey !== ''
             && index < rowModel.length - 1
             && rowModel[index + 1] !== undefined
             && !rowModel[index + 1].isHeader;

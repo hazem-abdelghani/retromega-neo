@@ -35,16 +35,19 @@ There are four layouts, switched via the "Display Mode" setting (List by default
 |controller|touch|action|
 |----------|-----|------|
 |`up/down`|`tap`|select a game, tap twice to launch|
-||`swipe up/down`|previous or next game (scrolls the list with *Swipe Paging* off)|
+||`swipe up/down`|scroll the list (a longer swipe scrolls further)|
 |`left/right`||previous or next collection|
 |`A button`|`tap`|launch game|
 |`B button`|`tap footer icon`|back to collection list|
 |`X button`|`tap footer icon`|mark game as favorite|
 |`Y button`|`tap footer icon`|cycle thumbnail art|
-|`R1/L1`||skip to previous or next letter|
+|`any letter or digit key`||jump to the first game starting with it (*Type to Jump*; keys your pad uses keep their job)
+|`R1/L1`||skip to the previous or next letter (or a set number of games with *Shoulder Button Jump*)|
 |`R2`|`tap footer icon`|open search|
 |`L2`|`tap footer icon`|game details screen|
-||`long press game`|open the game menu: launch, favorite or details|
+||`long press game`|open the game menu: launch, favorite, details, jump to the first game, or show only favorites|
+||`tap the star in the header`|show only the favorites of this collection; tap again for every game|
+||`double tap the header`|jump to the first game|
 
 ---
 
@@ -58,10 +61,12 @@ The Collection Screen stays the classic carousel; only the Game List changes, sh
 |`A button`|`tap`|launch game|
 |`B button`|`tap footer icon`|back to collection list|
 |`X button`|`tap footer icon`|mark game as favorite|
-|`R1/L1`||skip to previous or next letter|
+|`R1/L1`||skip to the previous or next letter (or a set number of games with *Shoulder Button Jump*)|
 |`R2`|`tap footer icon`|open search|
 |`L2`|`tap footer icon`|game details screen|
-||`long press game`|open the game menu: launch, favorite or details|
+||`long press game`|open the game menu: launch, favorite, details, jump to the first game, or show only favorites|
+||`tap the star in the header`|show only the favorites of this collection; tap again for every game|
+||`double tap the header`|jump to the first game|
 
 ---
 
@@ -75,10 +80,12 @@ The Collection Screen stays the classic carousel; only the Game List changes, sh
 |`A button`|`tap`|launch game|
 |`B button`|`tap footer icon`|back to collection list|
 |`X button`|`tap footer icon`|mark game as favorite|
-|`R1/L1`||skip to previous or next letter|
+|`R1/L1`||skip to the previous or next letter (or a set number of games with *Shoulder Button Jump*)|
 |`R2`|`tap footer icon`|open search|
 |`L2`|`tap footer icon`|game details screen|
-||`long press game`|open the game menu: launch, favorite or details|
+||`long press game`|open the game menu: launch, favorite, details, jump to the first game, or show only favorites|
+||`tap the star in the header`|show only the favorites of this collection; tap again for every game|
+||`double tap the header`|jump to the first game|
 
 ---
 
@@ -89,7 +96,7 @@ The Collection Screen is replaced by a sidebar on the left inside the Game List.
 |----------|-----|------|
 |`up/down` *(sidebar focused)*|`tap`|highlight a console (Arcade, Game Boy, etc); preview updates live|
 |`up/down` *(games focused)*|`tap`|select a game, tap twice to launch|
-||`swipe up/down`|previous or next game (scrolls the list with *Swipe Paging* off)|
+||`swipe up/down`|scroll the list (a longer swipe scrolls further)|
 |`left`|`swipe right`|return focus to the sidebar (from the games column)|
 |`right`|`tap collection`|move focus into the games column (from the sidebar)|
 |`A button`|`tap`|move into games column (sidebar) / launch game (games column)|
@@ -99,7 +106,9 @@ The Collection Screen is replaced by a sidebar on the left inside the Game List.
 |`R1/L1`||previous/next console (sidebar) / skip to previous or next letter (games column)|
 |`R2`|`tap footer icon`|open search|
 |`L2`|`tap footer icon`|attract mode (sidebar) / game details screen (games column)|
-||`long press game`|open the game menu: launch, favorite or details (games column)|
+||`long press game`|open the game menu: launch, favorite, details, jump to the first game, or show only favorites (games column)|
+||`tap the star in the header`|show only the favorites of this collection; tap again for every game|
+||`double tap the header`|jump to the first game|
 
 ---
 
@@ -116,10 +125,11 @@ The Collection Screen is replaced by a sidebar on the left inside the Game List.
 ---
 
 ## Settings
-A single scrolling list. Every setting is grouped under a section heading, and the platform collections sit at the bottom under "Reorder".
+Tabs across the top (Layout, Titles, Colors, Cards, Display, Controls, Media, Library), each a scrolling list. Settings are grouped under section headings, and the platform collections sit on the Library tab under "Reorder".
 
 |controller|touch|action|
 |----------|-----|------|
+|`R1/L1`|`tap a tab`|next or previous tab|
 |`up/down`|`tap`|highlight a setting or platform (section headings are skipped)|
 ||`swipe up/down`|previous or next setting (scrolls the list with *Swipe Paging* off)|
 |`A button`|`tap`|toggle setting, cycle to the next option for multi-choice settings like Font Size, or open the Platforms panel|

@@ -9,6 +9,8 @@ import 'components/resources' as Resources
 import 'components/themes' as Themes
 import 'components/sorting' as Sorting
 import 'components/attract' as Attract
+import 'components/dialogs' as Dialogs
+import 'components/slideshow' as Slideshow
 
 FocusScope {
     id: root;
@@ -42,9 +44,18 @@ FocusScope {
     // at one of the call sites (game list, game details, attract mode). A
     // launch that skipped it would be indistinguishable from a cold start and
     // would drop the player on All Games instead of back where they were.
-    function launchGame(game) {
+    //
+    // With Confirm Before Launching on, the first call only opens the
+    // "Launch this game?" box; its "Launch" answer calls this again.
+    function launchGame(game, confirmed = false) {
         if (!game) return;
 
+        if (theme.confirmLaunch && !confirmed) {
+            launchConfirm.show(game);
+            return;
+        }
+
+        sounds.launch();
         launchingGame = true;
         api.memory.set('resumeAfterGame', true);
 
@@ -146,15 +157,47 @@ FocusScope {
         // pointed the proxy at the previous collection for one pass
         currentCollection = allCollections[currentCollectionIndex];
 
-        if (currentShortName === 'favorites') {
-            currentGameList = allFavorites;
-        } else if (currentShortName === 'recents') {
-            currentGameList = filterLastPlayed;
-        } else {
-            currentGameList = sortedCollection;
-        }
+        // a new collection always starts on all of its games
+        favoritesOnly = false;
+        applyGameList();
 
+        // Remember Last Game: reopen a collection on the game it was left on
+        const remembered = settings.get('rememberGame') ? lastGameByCollection[currentShortName] : undefined;
+        updateGameIndex(remembered ?? 0, true);
+    }
+
+    // collection shortName -> the game index it was last left on, for the
+    // Remember Last Game setting. Kept up to date by updateGameIndex() below
+    // and saved with the rest of the session in Component.onDestruction
+    property var lastGameByCollection: ({});
+
+    // Quick favorites toggle: while on, the game list shows only the
+    // favorites of the current collection (not offered on Favorites itself)
+    property bool favoritesOnly: false;
+
+    // the list the current collection shows without the favorites filter
+    function baseGameList() {
+        if (currentShortName === 'favorites') return allFavorites;
+        if (currentShortName === 'recents') return filterLastPlayed;
+        return sortedCollection;
+    }
+
+    function applyGameList() {
+        if (favoritesOnly && currentShortName !== 'favorites') {
+            currentGameList = favoritesOfCollection;
+        } else {
+            currentGameList = baseGameList();
+        }
+    }
+
+    function toggleFavoritesOnly() {
+        if (currentShortName === 'favorites') return false;
+
+        favoritesOnly = !favoritesOnly;
+        applyGameList();
         updateGameIndex(0, true);
+
+        return true;
     }
 
     // position of a collection in allCollections by shortName, or -1 if it
@@ -228,6 +271,7 @@ FocusScope {
         if (!forceUpdate && clampedIndex === currentGameIndex) return false;
 
         currentGameIndex = clampedIndex;
+        if (currentShortName !== '') lastGameByCollection[currentShortName] = clampedIndex;
         currentGame = getMappedGame(currentGameIndex);
         gameList.updateIndex(currentGameIndex);
 
@@ -329,6 +373,12 @@ FocusScope {
 
         loadCollectionOrder();
 
+        try {
+            lastGameByCollection = JSON.parse(api.memory.get('lastGameByCollection') ?? '{}');
+        } catch (e) {
+            lastGameByCollection = {};
+        }
+
         // Cold start: open the Collection Screen with All Games selected,
         // rather than restoring whatever the last session happened to end on.
         //
@@ -367,8 +417,53 @@ FocusScope {
         theme.setControllerLayout(settings.get('controllerLayout'));
         theme.setFontScale();
         theme.setAccentColor(settings.get('accentColor'));
+        theme.setFontColor(settings.get('fontColor'));
+        theme.setSelectionTextColor(settings.get('selectionTextColor'));
+        theme.setCountStyle(settings.get('countStyle'));
+        theme.setAutoTheme(settings.get('autoTheme'));
+        theme.setRowDensity(settings.get('rowDensity'));
+        theme.setTextAlign(settings.get('textAlign'));
+        theme.setFavoriteMarker(settings.get('favoriteMarker'));
+        theme.setBatteryStyle(settings.get('batteryStyle'));
+        theme.setDateFormat(settings.get('dateFormat'));
+        theme.setArtStyle(settings.get('artStyle'));
+        theme.setCollectionIcons(settings.get('collectionIcons'));
+        theme.setReduceMotion(settings.get('reduceMotion'));
+        theme.setBurnIn(settings.get('burnIn'));
+        theme.setHaptics(settings.get('haptics'));
+        theme.setHighlightStyle(settings.get('highlightStyle'));
+        theme.setMarqueeSpeed(settings.get('marqueeSpeed'));
+        theme.setLongTitles(settings.get('longTitles'));
+        theme.setConfirmLaunch(settings.get('confirmLaunch'));
+        theme.setCleanTitles(settings.get('cleanTitles'));
+        theme.setRowStripes(settings.get('rowStripes'));
+        theme.setPortraitMode(settings.get('portraitMode'));
+        theme.setSystemBadge(settings.get('systemBadge'));
+        theme.setSolidPanels(settings.get('solidPanels'));
+        theme.setRegionBadge(settings.get('regionBadge'));
+        theme.setTextWeight(settings.get('textWeight'));
+        theme.setLetterHeadings(settings.get('letterHeadings'));
+        theme.setTypeToJump(settings.get('typeToJump'));
+        theme.setPageTransition(settings.get('pageTransition'));
+        theme.setSlideSeconds(settings.get('slideSeconds'));
+        theme.setSlideSource(settings.get('slideSource'));
+        theme.setArticleStyle(settings.get('articleStyle'));
+        theme.setLegendAlign(settings.get('legendAlign'));
+        theme.setVolumeLevel(settings.get('volumeLevel'));
+        theme.setScrollIndicator(settings.get('scrollbar'));
+        theme.setDividers(settings.get('dividers'));
+        theme.setImageFit(settings.get('imageFit'));
+        theme.setWrapLists(settings.get('wrapLists'));
+        theme.setJumpAmount(settings.get('jumpAmount'));
+        theme.setClockStyle(settings.get('clockStyle'));
+        theme.setClockSeconds(settings.get('clockSeconds'));
+        theme.setBackgroundBlur(settings.get('backgroundBlur'));
+        setIdleAttract(settings.get('idleAttract'));
+        setDimTimeout(settings.get('dimTimeout'));
+        settings.addCallback('dimTimeout', setDimTimeout);
+        settings.addCallback('idleAttract', setIdleAttract);
         theme.setOverscan(settings.get('overscan'));
-        theme.setLargeTargets(settings.get('largeTapTargets'));
+        theme.setTapTargets(settings.get('tapTargetSize'));
 
         // Display Mode switches between List, Sidebar, Grid and Gallery
         // live, without needing a restart.
@@ -422,6 +517,77 @@ FocusScope {
         sounds.start();
     }
 
+    // minutes of inactivity before attract mode starts itself (0 = never)
+    property int idleMinutes: 0;
+
+    function setIdleAttract(value) {
+        const minutes = parseInt(value);
+        idleMinutes = isNaN(minutes) ? 0 : minutes;
+        bumpIdle();
+    }
+
+    property string slideshowReturnView: 'collectionList';
+
+    // restarts the countdown, or stops it when the setting is off
+    function bumpIdle() {
+        if (idleMinutes > 0) idleTimer.restart();
+        else idleTimer.stop();
+
+        // any activity wakes a dimmed screen and starts the dim countdown over
+        dimmed = false;
+        if (dimMinutes > 0) dimTimer.restart();
+        else dimTimer.stop();
+    }
+
+    // Dim Screen When Idle
+    property int dimMinutes: 0;
+    property bool dimmed: false;
+
+    function setDimTimeout(value) {
+        const minutes = parseInt(value);
+        dimMinutes = isNaN(minutes) ? 0 : minutes;
+        bumpIdle();
+    }
+
+    Timer {
+        id: dimTimer;
+
+        interval: Math.max(1, dimMinutes) * 60000;
+        repeat: false;
+        onTriggered: dimmed = currentView !== 'attract' && currentView !== 'slideshow';
+    }
+
+    Timer {
+        id: idleTimer;
+
+        interval: Math.max(1, idleMinutes) * 60000;
+        repeat: false;
+
+        onTriggered: {
+            if (allCollections.length === 0) return;
+            if (currentView !== 'collectionList' && currentView !== 'gameList') return;
+
+            // Screensaver Style: attract mode (videos) or a box art slideshow
+            if (settings.get('idleScreen') === 'slideshow') {
+                // leaving the slideshow puts you back on this screen
+                slideshowReturnView = currentView;
+                currentView = 'slideshow';
+            } else {
+                currentView = 'attract';
+                sounds.forward();
+            }
+        }
+    }
+
+    // (Connections, because root already has its own handlers for these)
+    Connections {
+        target: root;
+
+        function onCurrentViewChanged() { bumpIdle(); }
+        function onCurrentGameIndexChanged() { bumpIdle(); }
+        function onCurrentCollectionIndexChanged() { bumpIdle(); }
+    }
+
     Component.onDestruction: {
         // false for every teardown that isn't a game launch - quitting
         // Pegasus, reloading the theme, switching themes - so those all come
@@ -432,6 +598,7 @@ FocusScope {
         api.memory.set('currentView', currentView);
         api.memory.set('currentCollectionIndex', currentCollectionIndex);
         api.memory.set('currentGameIndex', currentGameIndex);
+        api.memory.set('lastGameByCollection', JSON.stringify(lastGameByCollection));
 
         // No sort/filter state is saved - those properties no longer exist,
         // and nameFilter is always cleared on reload rather than restored
@@ -584,11 +751,18 @@ FocusScope {
 
         if (currentCollection.shortName === 'favorites') {
             return api.allGames.get(allFavorites.mapToSource(index));
-        } else if (currentCollection.shortName === 'recents') {
-            return api.allGames.get(filterLastPlayed.mapToSource(index));
-        } else {
-            return currentCollection.games.get(sortedCollection.mapToSource(index));
         }
+
+        // with the favorites filter on, the index counts the filtered list;
+        // map it back to the collection's own list first
+        const base = favoritesOnly ? favoritesOfCollection.mapToSource(index) : index;
+        if (base < 0) return null;
+
+        if (currentCollection.shortName === 'recents') {
+            return api.allGames.get(filterLastPlayed.mapToSource(base));
+        }
+
+        return currentCollection.games.get(sortedCollection.mapToSource(base));
     }
 
     SortFilterProxyModel {
@@ -599,7 +773,18 @@ FocusScope {
             ValueFilter { roleName: 'favorite'; value: true; },
             RegExpFilter { roleName: 'title'; pattern: nameFilterPattern; caseSensitivity: Qt.CaseInsensitive; enabled: nameFilter !== ''; }
         ]
-        sorters: RoleSorter { roleName: 'sortBy'; sortOrder: Qt.AscendingOrder; }
+        sorters: [
+            RoleSorter { roleName: 'sortBy'; sortOrder: Qt.AscendingOrder; enabled: theme.articleStyle === 'off'; },
+            ExpressionSorter { enabled: theme.articleStyle !== 'off'; expression: theme.sortKey(modelLeft.sortBy) < theme.sortKey(modelRight.sortBy); }
+        ]
+    }
+
+    // the current collection's games again, keeping only the favorites
+    SortFilterProxyModel {
+        id: favoritesOfCollection;
+
+        sourceModel: currentShortName === 'recents' ? filterLastPlayed : sortedCollection;
+        filters: ValueFilter { roleName: 'favorite'; value: true; }
     }
 
     SortFilterProxyModel {
@@ -631,7 +816,9 @@ FocusScope {
         sourceModel: currentCollection ? currentCollection.games : null;
         sorters: [
             RoleSorter { roleName: 'favorite'; sortOrder: Qt.DescendingOrder; enabled: favoritesOnTop; },
-            RoleSorter { roleName: 'sortBy'; sortOrder: Qt.AscendingOrder; }
+            // Titles Starting with "The" sorts by the title as it is shown
+            RoleSorter { roleName: 'sortBy'; sortOrder: Qt.AscendingOrder; enabled: theme.articleStyle === 'off'; },
+            ExpressionSorter { enabled: theme.articleStyle !== 'off'; expression: theme.sortKey(modelLeft.sortBy) < theme.sortKey(modelRight.sortBy); }
         ]
         filters: [
             RegExpFilter { roleName: 'title'; pattern: nameFilterPattern; caseSensitivity: Qt.CaseInsensitive; enabled: nameFilter !== ''; }
@@ -681,10 +868,22 @@ FocusScope {
 
         anchors {
             fill: parent;
-            leftMargin: root.width * theme.overscan;
-            rightMargin: root.width * theme.overscan;
-            topMargin: root.height * theme.overscan;
-            bottomMargin: root.height * theme.overscan;
+            // Burn-in Protection nudges everything a few pixels now and then
+            leftMargin: root.width * theme.overscan + theme.burnShiftX;
+            rightMargin: root.width * theme.overscan - theme.burnShiftX;
+            topMargin: root.height * theme.overscan + theme.burnShiftY;
+            bottomMargin: root.height * theme.overscan - theme.burnShiftY;
+        }
+
+        // Idle Attract Mode: after the chosen time with no input on the
+        // Collection Screen or Game List, start attract mode. Activity is any
+        // pointer movement or touch, or a change of screen, collection or game
+        // (every key press that does something changes one of those)
+        // (a handler that is switched off costs nothing, so with both settings
+        // off nothing watches the pointer)
+        PointHandler {
+            enabled: idleMinutes > 0 || dimMinutes > 0;
+            onPointChanged: bumpIdle();
         }
 
         // ui components
@@ -727,5 +926,27 @@ FocusScope {
             visible: currentView === 'attract';
             focus: currentView === 'attract';
         }
+
+        Slideshow.Component {
+            visible: currentView === 'slideshow';
+            focus: currentView === 'slideshow';
+        }
+    }
+
+    Dialogs.LaunchConfirm {
+        id: launchConfirm;
+
+        onConfirmed: launchGame(game, true);
+    }
+
+    // Dim Screen When Idle: black over everything, letting input through
+    Rectangle {
+        anchors.fill: parent;
+        color: '#000000';
+        opacity: dimmed ? 0.8 : 0;
+        visible: opacity > 0;
+        enabled: false;
+
+        Behavior on opacity { NumberAnimation { duration: 600 * theme.motionScale; } }
     }
 }

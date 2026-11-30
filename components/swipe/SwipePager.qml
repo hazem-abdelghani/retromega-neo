@@ -71,7 +71,7 @@ DragHandler {
         target: pager;
         property: 'offset';
         to: 0;
-        duration: pager.bouncy ? 380 : 225;
+        duration: (pager.bouncy ? 380 : 225) * theme.motionScale;
         easing.type: pager.bouncy ? Easing.OutBack : Easing.OutCubic;
         easing.overshoot: 2.4;
     }
@@ -88,7 +88,7 @@ DragHandler {
             target: pager;
             property: 'offset';
             to: bumpAnim.distance;
-            duration: 90;
+            duration: 90 * theme.motionScale;
             easing.type: Easing.OutQuad;
         }
 
@@ -96,7 +96,7 @@ DragHandler {
             target: pager;
             property: 'offset';
             to: 0;
-            duration: 380;
+            duration: 380 * theme.motionScale;
             easing.type: Easing.OutBack;
             easing.overshoot: 2.4;
         }

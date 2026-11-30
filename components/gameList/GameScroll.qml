@@ -3,6 +3,7 @@ import QtQuick.Window 2.15
 
 import '../media' as Media
 import '../swipe' as Swipe
+import '../themes' as Themes
 
 Item {
     id: gameScrollRoot;
@@ -40,7 +41,9 @@ Item {
     }
 
     property double itemHeight: {
-        return gamesListView.height * .12 * theme.fontScale;
+        // (the list is only half the screen tall in Portrait Layout, so its rows
+        // are a bigger share of it)
+        return gamesListView.height * (theme.portrait ? .2 : .12) * theme.fontScale * theme.rowScale;
     }
 
     property var imageAssetTypes: [
@@ -260,9 +263,11 @@ Item {
         // a long list, since each row otherwise re-registers its settings
         // callbacks and rebuilds its text/logo items from scratch
         reuseItems: true;
-        width: (parent.width / 2) - 20; // 20 is left margin
+        // Portrait Layout: the list takes the top half of the screen and the
+        // art sits below it; otherwise the list is the left half
+        width: theme.portrait ? parent.width - 40 : (parent.width / 2) - 20; // 20 is left margin
         height: parent.height - 24;
-        highlightMoveDuration: 0;
+        highlightMoveDuration: 0 * theme.motionScale;
         preferredHighlightBegin: itemHeight - 12; // height of an item minus top margin
         preferredHighlightEnd: height - (itemHeight + 12); // height of an item plus bottom margin
         // "height", not "parent.height": this range is measured inside the
@@ -270,11 +275,35 @@ Item {
         // (12px top + 12px bottom margin), so the parent's height pushed the
         // range 24px past the bottom edge
         highlightRangeMode: ListView.ApplyRange;
-        // with Swipe Paging on, the pager at the bottom of this file takes
-        // over: a swipe moves the selection one game, not a free-running flick
-        interactive: !gamesPager.paging;
-        // the bounce when a swipe runs past the first or last game
-        transform: Translate { y: gamesPager.offset; }
+        // the game list always scrolls freely (Swipe Paging does not apply
+        // here): a longer swipe scrolls further, and the mouse wheel scrolls
+        // the list without moving the selection
+        interactive: true;
+
+        // Letter Headings: a small "A", "B", "C" before each group of games.
+        // Grouped by the first character of the title, so it is not offered
+        // while Titles Starting with "The" re-sorts the list under other letters.
+        section.property: (theme.letterHeadings && theme.articleStyle === 'off') ? 'title' : '';
+        section.criteria: ViewSection.FirstCharacter;
+        section.delegate: Item {
+            width: gamesListView.width;
+            height: Math.max(1, itemHeight * .55);
+
+            Text {
+                text: /^[a-z]/i.test(section) ? section.toUpperCase() : '#';
+                color: theme.current.accentColor;
+                verticalAlignment: Text.AlignBottom;
+                height: parent.height;
+                font { pixelSize: parent.height * .62; weight: Font.Bold; letterSpacing: 1; }
+
+                anchors {
+                    left: parent.left;
+                    leftMargin: 12;
+                    bottom: parent.bottom;
+                    bottomMargin: parent.height * .06;
+                }
+            }
+        }
 
         anchors {
             left: parent.left;
@@ -282,20 +311,34 @@ Item {
             top: parent.top;
             topMargin: 12;
             bottom: parent.bottom;
-            bottomMargin: 12;
+            // (in Portrait Layout the list stops half way down)
+            bottomMargin: theme.portrait ? parent.height / 2 + 12 : 12;
         }
 
-        highlight: Rectangle {
-            color: collectionData.getColor(currentShortName);
+        highlight: Themes.RowHighlight {
+            barColor: collectionData.getColor(currentShortName);
+            markColor: collectionData.getColor(currentShortName);
             // fully hidden (rather than dimmed) while browsing the console
             // sidebar, so no game appears selected until one is actually focused
             opacity: theme.current.bgOpacity * (active ? 1 : 0);
-            radius: 8;
+            barRadius: 8;
             width: gamesListView.width;
         }
 
         onCurrentIndexChanged: {
             gameListVideo.switchVideo();
+        }
+    }
+
+    // Scroll Indicator
+    Swipe.ScrollThumb {
+        target: gamesListView;
+
+        anchors {
+            right: gamesListView.right;
+            rightMargin: 3;
+            top: gamesListView.top;
+            bottom: gamesListView.bottom;
         }
     }
 
@@ -326,9 +369,10 @@ Item {
     Media.GameImage {
         id: gameListBoxart;
 
-        width: parent.width / 2;
-        height: parent.height;
-        x: parent.width / 2;
+        width: theme.portrait ? parent.width : parent.width / 2;
+        height: theme.portrait ? parent.height / 2 : parent.height;
+        x: theme.portrait ? 0 : parent.width / 2;
+        y: theme.portrait ? parent.height / 2 : 0;
         imageSource: imgSrc;
         // qualified with gameScrollRoot. - GameImage declares its own
         // "active" property, so an unqualified reference here would shadow
@@ -339,9 +383,10 @@ Item {
     Media.GameVideo {
         id: gameListVideo;
 
-        width: parent.width / 2;
-        height: parent.height;
-        x: parent.width / 2;
+        width: theme.portrait ? parent.width : parent.width / 2;
+        height: theme.portrait ? parent.height / 2 : parent.height;
+        x: theme.portrait ? 0 : parent.width / 2;
+        y: theme.portrait ? parent.height / 2 : 0;
         settingKey: 'gameListVideo';
         validView: 'gameList';
         active: gameScrollRoot.active;
@@ -358,9 +403,10 @@ Item {
         id: highlightedDeviceOverlay;
 
         visible: !gameScrollRoot.active;
-        width: parent.width / 2;
-        height: parent.height;
-        x: parent.width / 2;
+        width: theme.portrait ? parent.width : parent.width / 2;
+        height: theme.portrait ? parent.height / 2 : parent.height;
+        x: theme.portrait ? 0 : parent.width / 2;
+        y: theme.portrait ? parent.height / 2 : 0;
 
         Rectangle {
             color: theme.current.bgColor;
@@ -375,9 +421,10 @@ Item {
             // the binding for every console highlighted afterwards
             property bool loadFailed: false;
 
+            // (empty while no collection is selected yet, at startup)
             source: loadFailed
                 ? '../../assets/images/devices/default.png'
-                : '../../assets/images/devices/' + collectionData.getImage(currentShortName) + '.png';
+                : (currentShortName ? '../../assets/images/devices/' + collectionData.getImage(currentShortName) + '.png' : '');
             fillMode: Image.PreserveAspectFit;
             asynchronous: true;
             smooth: true;
@@ -417,28 +464,4 @@ Item {
     // sortKey has been pinned to 'sortBy' since the sorting screen was
     // removed, so its text resolved to gameData.lastPlayedText, which was
     // itself hardcoded empty - the element rendered an empty string forever.
-
-    // one game per swipe: dragging up selects the next game, down the previous
-    Swipe.SwipePager {
-        id: gamesPager;
-
-        horizontal: false;
-        follow: false;
-        viewActive: gameScrollRoot.modeActive && gameScrollRoot.active;
-        onStepRequested: {
-            const updated = updateGameIndex(currentGameIndex + step);
-            if (updated) sounds.nav();
-        }
-    }
-
-    // the mouse wheel scrolls the list and leaves the selection alone, which
-    // a non-interactive list would otherwise ignore the wheel for
-    Swipe.WheelScroller {
-        view: gamesListView;
-        // whenever this list is the one on screen, not only while it has
-        // focus: in Sidebar mode the console sidebar usually has it, and the
-        // wheel should still scroll the games beside it
-        active: gamesPager.paging && gameScrollRoot.modeActive;
-        pixelsPerNotch: itemHeight * 1.5;
-    }
 }

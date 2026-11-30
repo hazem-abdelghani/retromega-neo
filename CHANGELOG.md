@@ -1,22 +1,71 @@
 # Changes
 
 
-## Neo - Nov 27th
+## Neo 2.0.0 - Nov 27th
 Changes since the Sep 1st release.
 
 ### Major changes
 
 - **Swipe Paging** - new `Swipe Paging` setting (on by default) that makes touch and mouse swipes page one step at a time, like paging through photos, instead of coasting past several. Turning it off restores normal flick scrolling. Grid and Gallery are not affected: they keep free scrolling, where a longer swipe scrolls further
     - **Collection Screen** - the carousel follows your finger by at most one collection, and a short swipe moves to the next or previous one
-    - **Game List** (List and Sidebar) - a swipe up or down selects the next or previous game
+    - the game list scrolls freely with a swipe (a longer swipe scrolls further, as before); Swipe Paging applies to the Collection Screen and Settings
     - **Settings screen** - a swipe up or down selects the next or previous setting (section headings are skipped)
     - swiping past the first or last item now gives a short bounce instead of nothing (Collection Screen, Game List and Settings)
     - the Collection Screen's page dots are now tappable, to jump straight to a collection
     - all of it is handled by one new component, `components/swipe/SwipePager.qml`
 - **Touch**
     - **Long-press menu** - pressing and holding a game now opens a menu with Launch, Favorite and Details (a pad can use it too). Before, a long press went straight to Details
-    - **Larger Tap Targets** - new `Larger Tap Targets` setting (off by default): the footer buttons and the header clock and settings icon get bigger, with wider hit areas
+    - **Tap Target Size** - new setting with seven sizes, Smallest to Largest (Normal is the default): sizes the footer buttons and the header clock and settings icon, with wider hit areas as it grows
+    - the footer's button legend (A, B, X, Y...) now follows the color theme instead of a fixed gray
+    - the header date is now bold, and the footer's game count shrinks to fit beside the buttons in a narrow window, and only hides when there is no room at all, instead of overlapping them
 - **Looks and layout**
+    - **Font Color** - new `Font Color` setting: Default, Contrast, Silver, Blue, Green, Orange, Red, Purple, Pink or Yellow, for titles, game names and details (deeper tones on light themes, lighter ones on dark)
+    - **Selection Text Color** - new setting for the text on the selection bar
+    - **Background Blur** - new setting (Off, Subtle, Medium, Strong): the current game's art, blurred, behind the game list
+    - **Clock** - new settings: show time and date, either one, or neither (`Clock`), and `Show Seconds`
+    - **Game Count** - new setting: `1/420`, `1 of 420` or hidden
+    - **Remember Last Game** - new toggle (off by default): opening a collection returns to the game you left it on, kept between sessions
+    - **Idle Screensaver** - new setting (Off, 1, 2, 5 or 10 minutes): attract mode starts by itself after that long with no input on the Collection Screen or Game List
+    - **High Contrast theme** - an eleventh `Theme` choice in pure black, white and yellow
+    - **Auto Light/Dark** - new setting: the Light theme inside chosen hours and the Dark theme outside them, checked every minute
+    - **Cover Art Style** - replaces `Rounded Card Corners` with Rounded, Square or CRT (a bezel, glass edge and glare, drawn in QML, `components/media/CrtFrame.qml`) for Grid and Gallery
+    - **Row Density**, **List Text Alignment** and **Favorite Marker** - compact/spacious rows, centered titles, and a star (the default), heart or no mark on favorites
+    - **Collection Icons** - Original or Monochrome: logos and sidebar icons tinted in the theme's text color
+    - **Screen settings** - `Dim Screen When Idle`, `Burn-in Protection` (the layout moves a few pixels every two minutes) and `Reduce Motion` (every animation duration except the battery's goes through `theme.motionScale`; long titles are elided instead of scrolling)
+    - **Battery** and **Date Format** - show the battery as an icon, icon and percent, percent or not at all; date as DD/MM/YYYY, MM/DD/YYYY or YYYY-MM-DD
+    - **Tactile Feedback** - new toggle: a short vibration on taps and presses where Qt's feedback module exists (created at run time, so builds without it are unaffected)
+    - **Settings tidied** - the long Appearance list is now split into `Layout`, `Colors`, `Cards & Icons`, `Screen` and `Header & Footer`, and `Swipe Paging` moved to `Controls`; each section heading now has a line beside it, in the heading's color, running to the right edge
+    - the `Battery` setting is grayed out on devices without a battery
+    - the PlayStation face buttons are redrawn to match the real symbols: thick even strokes, sharp corners, a mid-gray button and the console's own colors
+    - **Background music crash fixed** - the playlist listed two mp3 files that the theme does not ship. With `Background Music` on, Windows retried the missing files hundreds of times a second until Pegasus crashed after a while, even when left alone. The playlist now starts empty, and if music files ever fail to load the player gives up instead of looping
+    - two startup warnings (an empty device image name and an undefined sort letter) removed
+    - **Highlight Style** - Filled Bar, Underline or Stripe for the selected row in the game list, sidebar, Settings and Platforms panel (`components/themes/RowHighlight.qml`); text on the selected row follows the style
+    - **Divider Lines** - toggle for the thin lines in the header, footer and between rows (game list, Settings, sidebar)
+    - **Artwork Fit** - Fit, Fill or Stretch for the art in List mode's preview panel and Grid cards
+    - **Wrap Around Lists** and **Shoulder Button Jump** - Down on the last game goes to the first (and the reverse); L1/R1 can move by 1, 5 or 10 games instead of by letter
+    - **Reset to Defaults** - one row at the end of the Settings list that puts every setting back to its default, asking for a second press to confirm
+    - **Marquee Speed** - Slow, Normal, Fast or Once for long titles in the list and grid
+    - **Titles Starting with "The"** - show "The Legend of Zelda" as "Legend of Zelda, The" (or the reverse), sorting the list by the title as shown
+    - **Button Legend Position** - footer buttons left, center or right; with them on the right the game count moves to the left edge
+    - **Volume Level** - Low, Medium or High for navigation sounds and music
+    - **Quick favorites view** - a star in the game list header (and an entry in the long-press menu) shows only the favorites of the collection, and back; un-favoriting a game in a favorites-only list (or the Favorites collection) now selects the game that takes its place instead of keeping the removed one
+    - **Back to top** - a double tap or double click on the header, or the long-press menu, jumps to the first game
+    - **Scrollbar** - toggle (on by default; saved under a new name, so an earlier "off" does not carry over) for a thin position bar on the game list, grid and Settings that appears while scrolling
+    - **Screensaver Style** - the idle screensaver can show attract mode (videos) or a slideshow of random box art (`components/slideshow/`); any key, touch or a real mouse movement leaves it and returns to the screen it started from
+    - **Long Titles** - scroll (default), cut with "..." or wrap a too-long title onto two lines, in the list and grid
+    - **Confirm Before Launching** - toggle for a "Launch this game?" box before every launch (`components/dialogs/LaunchConfirm.qml`); the launch sound now plays from `launchGame()` once the launch is really happening
+    - **Clean Titles** (on by default) - hides the (USA), (Rev A), [!] text after a game's name everywhere a title is shown
+    - **Region Badge** - small US / EU / JP label in the game list, read from the title's brackets
+    - **Type to Jump** (on by default) - letters and digits on a keyboard jump to the first game starting with them; keys bound to pad buttons keep their job
+    - **Text Weight** - Bold, Semi-bold or Regular for the list, grid, gallery, sidebar and Settings text
+    - **Letter Headings** - toggle for "A", "B", "C" headings in the game list (uses the list's own section headings)
+    - **Page Transitions** - Slide, Fade or None for the game details panel and the search box
+    - **Slide Time** and **Slides From** - how long each slideshow picture stays, and whether it draws from all games, favorites or the current collection
+    - **Settings tabs** - the Settings screen now has tabs across the top (Layout, Titles, Colors, Cards, Display, Controls, Media, Library) instead of one long list; tap or click a tab, or use the shoulder buttons or the "Next Tab" footer button. A new `Titles` section gathers the title settings, and the reset row and the Platforms row sit on the Library tab (`components/settings/SettingsTabs.qml`)
+    - **System Badge** - toggle for a small platform label (NES, SNES, MD, MS...; codes kept in `CollectionData.qml`) on each game of the mixed lists (All Games, Last Played, Favorites); the System and Region badges also show on the top-right of the cover in Grid and Gallery (`components/gameList/BadgeRow.qml`)
+    - **Alternating Row Shading** - toggle for very faint stripes on every second row of the game list
+    - **Reduce Transparency** - toggle that makes the blurred and translucent parts solid: no blur on the search box and details panel, near-opaque dimming behind menus, opaque selection bars, no Background Blur
+    - **Portrait Layout** - Auto, Always or Never: for screens held upright the game list is the top half and the art the bottom half, the collection screen puts the name above its device art, the details screen stacks the picture, facts and description, Grid uses two fewer columns, and the footer buttons shrink to fit (`theme.portrait`); the Settings value column is never wider than 42% of a row, so titles keep their room in a narrow window
     - **Accent Color** - new `Accent Color` setting: Default, Blue, Green, Orange, Red, Purple, Pink or Yellow, applied to every accent in the theme (the light theme uses deeper tones)
     - **Overscan Margin** - new `Overscan Margin` setting: Off, 2%, 4%, 6% or 8% of the screen left empty on every side, for TVs that crop the picture. Everything now sits inside a `safeArea` item in `theme.qml`, and components size themselves from it instead of from the root
     - **PlayStation controller layout** - `Controller Layout` gains PlayStation, which prints the colored Cross, Circle, Square and Triangle (drawn in QML, so they don't depend on a font) and L1/R1/L2/R2. It shares the Xbox layout's button positions
@@ -41,7 +90,7 @@ Changes since the Sep 1st release.
 - Gallery swipes: a short or slow swipe now carries less far and a long or fast one carries further (measured with simulated swipes: a slow 400px swipe went 2 cards instead of 4, a fast 700px swipe 9 instead of 7, a hard fling 22 instead of 8), so how far you swipe matches how far it scrolls
 - memory: the Grid decodes its box art at the card's drawn size (the cell minus its margin) rather than the whole cell
 - startup: the collection screen's device art decodes about 1.6x faster (about 27ms per pad instead of 44ms, measured over all 38) because the files are now Lanczos-shrunk to 1920x1400 instead of up to 2570x2208
-- version bumped to 1.1.0
+- version bumped to 2.0.0 (the game list scrolls freely again and Clean Titles is on by default, so lists look different from 1.0.0; a few settings start from their defaults)
 - Settings: the value column is wider and shrinks a choice to fit instead of cutting it off, so long choices such as "Aquamarine" and "PlayStation" show in full, also in a narrow window
 - tidy-up: removed four unused `QtGraphicalEffects` imports, a commented-out shadow block and some debug scaffolding comments, and made three loose `==` comparisons strict; [CONTROLS.md](CONTROLS.md) now says a long press opens the game menu (it still said it opened the details screen)
 - cleanup pass: every bundled device, icon and collection image is reachable from `CollectionData.qml`, every setting is read somewhere and no QML file is unused, so nothing else needed to go
@@ -85,7 +134,7 @@ First release of **Retro Mega Neo**, a fork of plaidman's Retro Mega Next. Every
     - only the active Display Mode's layout keeps a model, so hidden layouts no longer build delegates and decode box art in the background
     - the Last Played cutoff is computed once (and refreshed hourly) instead of rebuilding a `Date` for every game on every re-filter
     - logos are decoded at display size rather than full size
-    - new `Rounded Card Corners` setting - turning it off skips the per-card mask and extra drawing pass in Grid and Gallery
+    - new `Rounded Card Corners` setting - turning it off skips the per-card mask and extra drawing pass in Grid and Gallery (now `Cover Art Style`, Square)
 - **Existing settings are migrated, not reset** - `darkMode` → `Theme`, `buttonGuide` → `Controller Layout`, `smallFont` → `Font Size`, `twelveHour` → `Use 24-Hour Format`, and the old index-based platform order → shortnames. Stored values that are no longer valid options fall back to the default instead of rendering as raw text
 
 ### Minor changes

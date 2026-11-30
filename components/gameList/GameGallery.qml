@@ -3,6 +3,7 @@ import QtQuick.Window 2.15
 import QtGraphicalEffects 1.12
 
 import '../swipe' as Swipe
+import '../media' as Media
 
 // Horizontal coverflow layout for the Game List screen (Display Mode:
 // Gallery): the current game's box art sits large and centered, with
@@ -78,7 +79,8 @@ Item {
     // see GameGrid.qml: rounding a card's corners costs a mask texture and a
     // shader pass per card, and this is the switch that trades the rounding
     // away for speed
-    property bool roundedCards: settings.get('roundedCards');
+    readonly property bool roundedCards: theme.artStyle !== 'square';
+    readonly property bool crt: theme.artStyle === 'crt';
 
     // suppresses the navigation sound (and the index write-back) while the
     // carousel is still settling into its initial position during startup,
@@ -89,14 +91,12 @@ Item {
     function logoTitlesCallback(value) { logoTitles = value; }
     function logoDropShadowCallback(value) { logoDropShadow = value; }
     function cardsSizeCallback(value) { cardsSize = value; }
-    function roundedCardsCallback(value) { roundedCards = value; }
 
     Component.onCompleted: {
         settings.addCallback('preferBox', preferBoxCallback);
         settings.addCallback('logoTitles', logoTitlesCallback);
         settings.addCallback('dropShadow', logoDropShadowCallback);
         settings.addCallback('cardsSize', cardsSizeCallback);
-        settings.addCallback('roundedCards', roundedCardsCallback);
 
         // Same settling problem onModeActiveChanged above guards against, and
         // it applies just as much here: this used to clear muteStartup
@@ -120,7 +120,6 @@ Item {
         settings.removeCallback('logoTitles', logoTitlesCallback);
         settings.removeCallback('dropShadow', logoDropShadowCallback);
         settings.removeCallback('cardsSize', cardsSizeCallback);
-        settings.removeCallback('roundedCards', roundedCardsCallback);
     }
 
     property var imageAssetTypes: [
@@ -233,7 +232,7 @@ Item {
             highlightRangeMode: ListView.StrictlyEnforceRange;
             preferredHighlightBegin: (width - gameGalleryRoot.currentCardWidth) / 2;
             preferredHighlightEnd: (width + gameGalleryRoot.currentCardWidth) / 2;
-            highlightMoveDuration: 200;
+            highlightMoveDuration: 200 * theme.motionScale;
 
             // "interactive" plus StrictlyEnforceRange means a swipe moves the
             // view's own currentIndex without anything telling the rest of the
@@ -281,7 +280,7 @@ Item {
                 width: Math.max(1, (isCurrent ? gameGalleryRoot.featuredH : gameGalleryRoot.thumbH) * aspect);
                 height: Math.max(1, carousel.height);
 
-                Behavior on width { enabled: card.animateSize; NumberAnimation { duration: 200; easing.type: Easing.OutQuad; } }
+                Behavior on width { enabled: card.animateSize; NumberAnimation { duration: 200 * theme.motionScale; easing.type: Easing.OutQuad; } }
 
                 Item {
                     id: art;
@@ -289,7 +288,7 @@ Item {
                     height: isCurrent ? gameGalleryRoot.featuredH : gameGalleryRoot.thumbH;
                     anchors.top: parent.top;
 
-                    Behavior on height { enabled: card.animateSize; NumberAnimation { duration: 200; easing.type: Easing.OutQuad; } }
+                    Behavior on height { enabled: card.animateSize; NumberAnimation { duration: 200 * theme.motionScale; easing.type: Easing.OutQuad; } }
 
                     Rectangle {
                         id: cardBg;
@@ -299,13 +298,28 @@ Item {
                         opacity: 0.35;
                     }
 
+                    // System Badge and Region Badge, at the top-right of the cover
+                    BadgeRow {
+                        systemText: typeof collections === 'undefined' ? '' : theme.systemLabelOf(collections);
+                        regionText: theme.regionBadge ? theme.regionOf(title) : '';
+                        pill: Math.max(12, parent.height * .07);
+                        z: 5;
+
+                        anchors {
+                            top: parent.top;
+                            topMargin: 8;
+                            right: parent.right;
+                            rightMargin: 8;
+                        }
+                    }
+
                     Text {
                         opacity: cardImage.status === Image.Ready ? 0 : 1;
                         anchors.centerIn: parent;
                         text: title ? title.charAt(0).toUpperCase() : '';
                         color: theme.current.blurTextColor;
 
-                        Behavior on opacity { NumberAnimation { duration: 150; } }
+                        Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
 
                         font {
                             pixelSize: parent.height * .2;
@@ -342,7 +356,7 @@ Item {
                             if (status !== Image.Loading) card.animateSize = true;
                         }
 
-                        Behavior on opacity { NumberAnimation { duration: 150; } }
+                        Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
                     }
 
                     // see GameGrid.qml for why this is a Loader and not just
@@ -360,7 +374,7 @@ Item {
                                 Rectangle {
                                     id: cardMask;
                                     anchors.fill: parent;
-                                    radius: 12;
+                                    radius: gameGalleryRoot.crt ? 24 : 12;
                                     visible: false;
                                 }
 
@@ -373,13 +387,21 @@ Item {
                         }
                     }
 
+                    Loader {
+                        anchors.fill: parent;
+                        active: gameGalleryRoot.crt;
+                        visible: cardImage.status === Image.Ready;
+
+                        sourceComponent: Media.CrtFrame { radius: 24; }
+                    }
+
                     Rectangle {
                         anchors.fill: parent;
                         radius: 12;
                         color: '#000000';
                         opacity: card.isCurrent ? 0 : 0.4;
 
-                        Behavior on opacity { NumberAnimation { duration: 150; } }
+                        Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
                     }
 
                     Rectangle {
@@ -392,7 +414,7 @@ Item {
                         }
                         opacity: card.isCurrent ? 1 : 0;
 
-                        Behavior on opacity { NumberAnimation { duration: 150; } }
+                        Behavior on opacity { NumberAnimation { duration: 150 * theme.motionScale; } }
                     }
                 }
 
@@ -439,8 +461,8 @@ Item {
                 spacing: 10;
 
                 Text {
-                    text: glyphs.favorite;
-                    visible: currentGame && currentGame.favorite === true
+                    text: theme.favoriteMarker === 'star' ? glyphs.fullStar : glyphs.favorite;
+                    visible: theme.favoriteMarker !== 'off' && currentGame && currentGame.favorite === true
                         && currentCollection
                         && currentCollection.shortName !== 'favorites';
                     color: gameGalleryRoot.darkMode ? theme.current.focusTextColor : '#000000';
@@ -454,7 +476,7 @@ Item {
 
                 Text {
                     visible: !gameGalleryRoot.showLogo;
-                    text: currentGame ? currentGame.title : '';
+                    text: currentGame ? theme.displayTitle(currentGame.title) : '';
                     // matches List mode's game list: white text over the dark
                     // theme, but plain black once the Light theme is picked
                     color: gameGalleryRoot.darkMode ? theme.current.focusTextColor : '#000000';
@@ -466,7 +488,7 @@ Item {
                     font {
                         pixelSize: gameGalleryRoot.height * .05;
                         letterSpacing: -0.3;
-                        bold: true;
+                        weight: theme.fontWeight;
                     }
                 }
 

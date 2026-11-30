@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtGraphicalEffects 1.12
 
 import '../footer' as Footer
 import '../header' as Header
@@ -60,6 +61,11 @@ Item {
     // used to throw on sortBy[0] and abort the whole letter-skip
     function sortLetter(game) {
         if (!game || !game.sortBy || game.sortBy.length === 0) return '';
+
+        // with Titles Starting with "The" on, the letter is the one the list
+        // is actually sorted under
+        if (theme.articleStyle !== 'off') return theme.sortKey(game.sortBy).charAt(0);
+
         return game.sortBy[0].toLowerCase();
     }
 
@@ -108,6 +114,12 @@ Item {
         return cache;
     }
 
+    Connections {
+        target: theme;
+
+        function onArticleStyleChanged() { invalidateLetterCache(); }
+    }
+
     // anything that changes which games are in the list, or what order they're
     // in, drops the cache; it's rebuilt lazily on the next skip
     Connections {
@@ -135,6 +147,20 @@ Item {
         gameScroll.flashLetter(letter);
         gameGrid.flashLetter(letter);
         gameGallery.flashLetter(letter);
+    }
+
+    // Wrap Around Lists: stepping past either end of the game list goes to
+    // the other end. Called when a step could not move at all.
+    function wrapGame(step) {
+        if (!theme.wrapLists) return false;
+
+        const count = gameCount();
+        if (count < 2) return false;
+
+        const updated = updateGameIndex(step < 0 ? count - 1 : 0);
+        if (updated) sounds.nav();
+
+        return updated;
     }
 
     function moveCollection(delta) {
@@ -169,7 +195,7 @@ Item {
         // Grid: Up/Down move a full row instead of a single game
         const step = theme.gridMode ? gameGrid.columns : 1;
         const updated = updateGameIndex(currentGameIndex - step);
-        if (updated) { sounds.nav(); }
+        if (updated) { sounds.nav(); } else { wrapGame(-1); }
     }
 
     Keys.onDownPressed: {
@@ -192,7 +218,7 @@ Item {
 
         const step = theme.gridMode ? gameGrid.columns : 1;
         const updated = updateGameIndex(currentGameIndex + step);
-        if (updated) { sounds.nav(); }
+        if (updated) { sounds.nav(); } else { wrapGame(1); }
     }
 
     // List mode: Left/Right page through collections directly.
@@ -210,7 +236,7 @@ Item {
 
         if (theme.gridMode || theme.galleryMode) {
             const updated = updateGameIndex(currentGameIndex - 1);
-            if (updated) { sounds.nav(); }
+            if (updated) { sounds.nav(); } else { wrapGame(-1); }
             return;
         }
 
@@ -234,7 +260,7 @@ Item {
 
         if (theme.gridMode || theme.galleryMode) {
             const updated = updateGameIndex(currentGameIndex + 1);
-            if (updated) { sounds.nav(); }
+            if (updated) { sounds.nav(); } else { wrapGame(1); }
             return;
         }
 
@@ -259,7 +285,6 @@ Item {
 
         if (gameCount() === 0 || !currentGame) return;
 
-        sounds.launch();
         launchGame(currentGame);
     }
 
@@ -312,11 +337,70 @@ Item {
 
         currentGame.favorite = !currentGame.favorite;
         sounds.nav();
+
+        // In a list that only holds favorites (the Favorites collection, or
+        // the star view) the game just un-favorited has dropped out of it, so
+        // pick the game now at this position instead of keeping the old one.
+        if (favoritesOnly || currentShortName === 'favorites') {
+            Qt.callLater(function () { updateGameIndex(currentGameIndex, true); });
+        }
     }
 
     // no previousView bookkeeping here: Settings deliberately always exits to
     // the Collection Screen (see settings/Component.qml's
     // exitToCollectionScreen), so it never reads previousView back
+    // Type to Jump: goes to the first game that starts with the letter - or,
+    // if there is none, with the next letter after it. Pressing the letter of
+    // the game you are on moves to the next game with that letter, and round
+    // to the first one at the end.
+    function jumpToLetter(letter) {
+        const count = gameCount();
+        if (count === 0) return;
+
+        const letters = sortLetters();
+        let target = -1;
+
+        if (currentGameIndex >= 0 && letters[currentGameIndex] === letter) {
+            for (let i = currentGameIndex + 1; i < count; i++) {
+                if (letters[i] === letter) { target = i; break; }
+            }
+        }
+
+        if (target === -1) {
+            for (let i = 0; i < count; i++) {
+                if (letters[i] === letter) { target = i; break; }
+            }
+        }
+
+        if (target === -1) {
+            for (let i = 0; i < count; i++) {
+                if (letters[i] > letter) { target = i; break; }
+            }
+        }
+
+        if (target === -1) target = count - 1;
+
+        if (updateGameIndex(target)) {
+            setSkipLetter();
+            sounds.nav();
+        }
+    }
+
+    // Back-to-top: selects the first game of the list
+    function jumpToTop() {
+        if (gameCount() === 0) return;
+
+        if (updateGameIndex(0)) sounds.nav();
+    }
+
+    // flips the list between all of the collection's games and just its favorites
+    function toggleFavoritesView() {
+        if (!toggleFavoritesOnly()) return;
+
+        sounds.forward();
+        gameScroll.video.switchVideo();
+    }
+
     function onSettingsPressed() {
         currentView = 'settings';
         sounds.forward();
@@ -403,6 +487,14 @@ Item {
             // Gallery already pages collections via Up/Down (see above),
             // so L1/R1 there keeps the letter-skip like List/Grid below
             if (gameCount() === 0) return;
+
+            // Shoulder Button Jump: a fixed number of games instead of a letter
+            if (theme.jumpAmount > 0) {
+                if (updateGameIndex(currentGameIndex - theme.jumpAmount)) sounds.nav();
+                else wrapGame(-1);
+                return;
+            }
+
             if (currentGameIndex <= 0) return;
 
             const letters = sortLetters();
@@ -437,6 +529,13 @@ Item {
             // is clamped to 0 while count - 1 is -1, so the old equality check
             // fell through and dereferenced a null currentGame below
             if (gameCount() === 0) return;
+
+            if (theme.jumpAmount > 0) {
+                if (updateGameIndex(currentGameIndex + theme.jumpAmount)) sounds.nav();
+                else wrapGame(1);
+                return;
+            }
+
             if (currentGameIndex >= gameCount() - 1) return;
 
             // letters[currentGameIndex] rather than sortLetter(currentGame):
@@ -458,6 +557,18 @@ Item {
             if (updated) {
                 setSkipLetter();
                 sounds.nav();
+            }
+        }
+
+        // Type to Jump: a letter or digit that no pad button uses jumps to the
+        // first game starting with it (the sidebar, when it has focus, is left alone)
+        if (theme.typeToJump && !event.accepted && !event.isAutoRepeat && !(theme.verticalMode && sidebarFocused)) {
+            const typed = (event.text || '').toLowerCase();
+            const modified = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
+
+            if (typed.length === 1 && /[a-z0-9]/.test(typed) && !modified) {
+                event.accepted = true;
+                jumpToLetter(typed);
             }
         }
     }
@@ -500,6 +611,44 @@ Item {
         anchors.fill: parent;
     }
 
+    // Background Blur: the current game's art, heavily blurred, behind the
+    // list. Loaded tiny (the blur hides the detail anyway), so it costs
+    // almost nothing, and only built at all when the setting is on.
+    Loader {
+        active: theme.backgroundBlur > 0 && !theme.solidPanels;
+        anchors.fill: parent;
+
+        sourceComponent: Item {
+            readonly property string artPath: {
+                const assets = currentGame ? currentGame.assets : null;
+                if (!assets) return '';
+
+                return assets.boxFront || assets.poster || assets.screenshot || assets.titlescreen || '';
+            }
+
+            Image {
+                id: blurSource;
+
+                anchors.fill: parent;
+                source: artPath;
+                sourceSize: Qt.size(160, 160);
+                fillMode: Image.PreserveAspectCrop;
+                asynchronous: true;
+                smooth: true;
+                visible: false;
+            }
+
+            FastBlur {
+                anchors.fill: parent;
+                source: blurSource;
+                radius: 48;
+                opacity: artPath !== '' ? theme.backgroundBlur : 0;
+
+                Behavior on opacity { NumberAnimation { duration: 250 * theme.motionScale; } }
+            }
+        }
+    }
+
     Sidebar.SidebarScroll {
         id: collectionSidebar;
 
@@ -514,7 +663,7 @@ Item {
         width: !theme.verticalMode ? 0 : (gameListRoot.sidebarFocused ? parent.width * .26 : parent.width * .09);
 
         Behavior on width {
-            NumberAnimation { duration: 260; easing.type: Easing.InOutQuad; }
+            NumberAnimation { duration: 260 * theme.motionScale; easing.type: Easing.InOutQuad; }
         }
 
         anchors {
@@ -525,6 +674,7 @@ Item {
 
         Rectangle {
             // separates the sidebar from the game list
+            visible: theme.dividers;
             width: 1;
             color: theme.current.dividerColor;
             opacity: 0.7;
@@ -667,6 +817,13 @@ Item {
         shade: 'dark';
         color: theme.current.bgColor;
         showTitle: true;
+        // while only favorites are shown the heading says so (and drops the logo)
+        title: (favoritesOnly && currentCollection) ? currentCollection.name + ' - Favorites' : '';
+        showFavoritesToggle: currentShortName !== 'favorites';
+        favoritesActive: favoritesOnly;
+        onFavoritesToggled: toggleFavoritesView();
+        // a double tap on the header goes back to the first game
+        onDoubleClicked: jumpToTop();
     }
 
     // the long-press menu; declared last so it covers everything
@@ -677,6 +834,8 @@ Item {
             if (action === 'launch') onAcceptPressed();
             if (action === 'favorite') onFavoritePressed();
             if (action === 'details') onDetailsPressed();
+            if (action === 'favoritesOnly') toggleFavoritesView();
+            if (action === 'top') jumpToTop();
         }
     }
 }

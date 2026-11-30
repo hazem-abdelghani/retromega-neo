@@ -1,5 +1,7 @@
 import QtQuick 2.15
 
+import '../themes' as Themes
+
 // Slide-in panel on the right-hand side of the Settings screen, opened from
 // the "Platforms" row under the Reorder heading. Holds the real platform
 // collections (i.e. excluding the synthetic All Games/Last Played/Favorites
@@ -151,7 +153,7 @@ Item {
         model: order.length;
         delegate: lvPlatformDelegate;
         clip: true;
-        highlightMoveDuration: 0;
+        highlightMoveDuration: 0 * theme.motionScale;
         preferredHighlightBegin: itemHeight - 12;
         preferredHighlightEnd: height - (itemHeight + 12);
         highlightRangeMode: ListView.ApplyRange;
@@ -167,25 +169,13 @@ Item {
             rightMargin: 20;
         }
 
-        highlight: Rectangle {
-            color: theme.current.highlightColor;
-            radius: 0;
+        highlight: Themes.RowHighlight {
+            stripeOnBar: true;
             width: platformsListView.width;
 
             border {
                 width: platformsPaneRoot.grabbed ? 2 : 0;
                 color: theme.current.accentColor;
-            }
-
-            Rectangle {
-                width: 4;
-                color: theme.current.accentColor;
-
-                anchors {
-                    left: parent.left;
-                    top: parent.top;
-                    bottom: parent.bottom;
-                }
             }
         }
     }
@@ -214,13 +204,13 @@ Item {
                 text: row.collData ? row.collData.name : '';
                 verticalAlignment: Text.AlignVCenter;
                 elide: Text.ElideRight;
-                color: row.isCurrent ? theme.current.focusTextColor : theme.current.blurTextColor;
+                color: row.isCurrent ? theme.selectedText : theme.current.blurTextColor;
                 height: parent.height;
 
                 font {
                     pixelSize: parent.height * .4;
                     letterSpacing: -0.3;
-                    bold: true;
+                    weight: theme.fontWeight;
                 }
 
                 anchors {

@@ -41,14 +41,19 @@ Item {
         settings.removeCallback('gameDetailsVideo', gameDetailsVideoCallback);
     }
 
+    // Portrait Layout stacks the details: the picture across the top, then
+    // the facts, then the description; otherwise the facts are on the left
     GameMetadata {
-        width: parent.width / 2 - 50;
-        pixelSize: parent.height * .055;
+        id: metadataBlock;
+
+        width: theme.portrait ? parent.width - 50 : parent.width / 2 - 50;
+        height: theme.portrait ? parent.height * .2 : undefined;
+        pixelSize: parent.height * (theme.portrait ? .04 : .055);
 
         anchors {
-            top: parent.top;
-            topMargin: 25;
-            bottom: detailsDivider.top;
+            top: theme.portrait ? detailsDivider.bottom : parent.top;
+            topMargin: theme.portrait ? 10 : 25;
+            bottom: theme.portrait ? undefined : detailsDivider.top;
             bottomMargin: parent.height * .035;
             left: parent.left;
             leftMargin: 25;
@@ -58,18 +63,18 @@ Item {
     Media.GameImage {
         id: gameDetailsScreenshot;
 
-        width: parent.width / 2;
-        height: parent.height * .675;
-        x: parent.width / 2;
+        width: theme.portrait ? parent.width : parent.width / 2;
+        height: parent.height * (theme.portrait ? .4 : .675);
+        x: theme.portrait ? 0 : parent.width / 2;
         imageSource: imgSrc;
     }
 
     Media.GameVideo {
         id: gameDetailsVideo;
 
-        width: parent.width / 2;
-        height: parent.height * .675;
-        x: parent.width / 2;
+        width: theme.portrait ? parent.width : parent.width / 2;
+        height: parent.height * (theme.portrait ? .4 : .675);
+        x: theme.portrait ? 0 : parent.width / 2;
         settingKey: 'gameDetailsVideo';
         validView: 'gameDetails';
 
@@ -82,9 +87,9 @@ Item {
         text: gameData.ratingText;
         color: theme.current.detailsColor;
         opacity: 0.5;
-        width: parent.width / 2;
-        height: parent.height * .65;
-        x: parent.width / 2;
+        width: theme.portrait ? parent.width : parent.width / 2;
+        height: parent.height * (theme.portrait ? .4 : .65);
+        x: theme.portrait ? 0 : parent.width / 2;
         verticalAlignment: Text.AlignBottom;
         horizontalAlignment: Text.AlignHCenter;
 
@@ -127,7 +132,7 @@ Item {
         }
 
         anchors {
-            top: detailsDivider.bottom;
+            top: theme.portrait ? metadataBlock.bottom : detailsDivider.bottom;
             topMargin: 10;
             bottom: parent.bottom;
             bottomMargin: 10;

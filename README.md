@@ -1,4 +1,4 @@
-![Retro Mega Neo](.meta/Logo/Retro-Mega-Neo-Logo.png)
+![Retro Mega Neo](.meta/logo/Retro-Mega-Neo-Logo.png)
 # Retro Mega Neo
 
 A clean, fast [Pegasus](https://pegasus-frontend.org) theme for handhelds, desktops and TVs. It works with a
@@ -6,7 +6,7 @@ touchscreen, a mouse and keyboard, or a gamepad, and it has four ways to browse 
 
 Retro Mega Neo is a fork of [plaidman's RetroMega Next](https://github.com/plaidman/retromega-next), which was
 itself a from-scratch rewrite of [David Fumberger's RetroMega](https://github.com/djfumberger/retromega). This
-fork adds new display modes, touch and mouse features, ten color themes, platform reordering and a lot of
+fork adds new display modes, touch and mouse features, eleven color themes, platform reordering and a lot of
 performance and stability work. Everything that changed is in [CHANGELOG.md](CHANGELOG.md).
 
 ---
@@ -15,7 +15,7 @@ performance and stability work. Everything that changed is in [CHANGELOG.md](CHA
 
 - **Four display modes**, switched on the fly in Settings: List, Sidebar, Grid and Gallery
 - **Touch, mouse, keyboard and gamepad** all work everywhere - swipe, scroll, click, press and hold, or use the buttons
-- **Ten themes** - Light, Dark, Black, Sapphire, Ruby, Emerald, Amethyst, Amber, Aquamarine and Diamond - plus an
+- **Eleven themes** - Light, Dark, Black, High Contrast, Sapphire, Ruby, Emerald, Amethyst, Amber, Aquamarine and Diamond - plus an
   accent color of your choice
 - **Made for small screens** - big touch targets on request, three font sizes, and options that trade looks for
   speed on slow devices
@@ -56,6 +56,8 @@ Also available:
 
 - **All Games, Last Played and Favorites** collections, each of which can be hidden, and favorites can be pinned to
   the top of every list
+- **Remember Last Game** per collection, and **Idle Screensaver**, which starts attract mode or a box art slideshow by itself
+- **Favorites only** with one tap on the star in the header, and **back to top** with a double tap on it
 - **Search** games by name
 - **Reorder your platforms** however you like, from Settings
 - **Cycle a game's preview** through every scraped art type
@@ -73,8 +75,8 @@ The theme is built to be used with whatever you have in your hands.
 - **Swipe Paging** - a swipe moves one item at a time, like paging through photos; the Collection Screen follows
   your finger
 - **Long-press a game** for a menu with Launch, Favorite and Details
-- tap the page dots to jump to a collection; the header and footer buttons are tappable too, and **Larger Tap
-  Targets** makes them bigger
+- tap the page dots to jump to a collection; the header and footer buttons are tappable too, and **Tap Target
+  Size** makes them smaller or bigger
 
 **Mouse and keyboard**
 - the wheel scrolls the game list and Settings without moving the selection, steps through collections on the
@@ -94,14 +96,30 @@ The full list of controls is in [CONTROLS.md](CONTROLS.md).
 
 | Setting | Choices |
 |---------|---------|
-| **Theme** | Light, Dark, Black (true black for OLED), and the colored Sapphire, Ruby, Emerald, Amethyst, Amber, Aquamarine and Diamond (silver) |
+| **Theme** | Light, Dark, Black (true black for OLED), High Contrast (black, white and yellow), and the colored Sapphire, Ruby, Emerald, Amethyst, Amber, Aquamarine and Diamond (silver) |
 | **Accent Color** | Default, Blue, Green, Orange, Red, Purple, Pink or Yellow |
+| **Font Color** | Default, Contrast, Silver, Blue, Green, Orange, Red, Purple, Pink or Yellow |
+| **Selection Text Color** and **Background Blur** | Recolor the selected row's text; blur the current game's art behind the list |
+| **Clock** and **Game Count** | Hide or trim the date or time, and change how the game count reads |
 | **Font Size** and **Cards Size** | Three sizes each |
+| **Portrait Layout** | For screens held upright: list above the art |
 | **Overscan Margin** | 2% to 8% empty edge, for TVs that crop the picture |
 | **Replace names with logos** | For both games and collections |
-| **Artwork shadow** and **Rounded corners** | On or off |
+| **Cover Art Style** | Rounded, Square or CRT |
+| **Row Density**, **List Text Alignment**, **Favorite Marker**, **Collection Icons** | Compact or spacious rows, centered titles, a heart or star for favorites, one-color collection icons |
+| **Screen** options | **Dim Screen When Idle**, **Burn-in Protection** and **Reduce Motion**, for OLED and slow devices |
+| **Highlight Style**, **Divider Lines**, **Artwork Fit** | Mark the selected row as a bar, underline or stripe, hide the thin lines, and choose how art fills its space |
+| **Marquee Speed**, **Titles Starting with "The"**, **Volume Level** | Title scroll speed, "Legend of Zelda, The" style titles, and sound loudness |
+| **Button Legend Position**, **Scrollbar** | Footer buttons left, center or right; a position bar while scrolling |
+| **Clean Titles**, **Region Badge**, **Text Weight**, **Letter Headings** | Hide (USA)-style tags, show a region label, lighter text, and A/B/C headings in the list |
+| **System Badge**, **Alternating Row Shading**, **Reduce Transparency** | A platform label in mixed lists, faint row stripes, and solid instead of see-through panels |
+| **Type to Jump**, **Page Transitions** | Press a letter on a keyboard to jump; slide, fade or no transition for panels |
+| **Long Titles**, **Confirm Before Launching** | Scroll, cut or wrap long titles; ask before a game launches |
+| **Wrap Around Lists**, **Shoulder Button Jump** | Loop past the ends of a list; jump 1, 5 or 10 games with L1/R1 |
+| **Auto Light/Dark** | Light by day, Dark by night, on a schedule |
+| **Artwork shadow** | On or off |
 
-Every setting is explained in [SETTINGS.md](SETTINGS.md).
+Settings are grouped into tabs (Layout, Titles, Colors, Cards, Display, Controls, Media and Library), and every setting is explained in [SETTINGS.md](SETTINGS.md).
 
 ---
 
@@ -109,7 +127,7 @@ Every setting is explained in [SETTINGS.md](SETTINGS.md).
 
 On a handheld or an older device, these help most:
 
-- turn off **Artwork Drop Shadow** and **Rounded Card Corners**
+- turn off **Artwork Drop Shadow**, set **Cover Art Style** to Square and turn on **Reduce Motion**
 - turn on **Delayed Images**
 - keep video previews off (**Video on Game List**, **Video on Game Details**)
 - use **List** or **Sidebar** rather than Grid or Gallery on very large libraries

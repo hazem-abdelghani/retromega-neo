@@ -23,7 +23,8 @@ Item {
         height: parent.height;
         width: square ? squareWidth : parent.height;
         radius: square ? .2 * squareWidth : parent.height;
-        color: '#444444';
+        // the PlayStation symbols are drawn for a mid-gray button, as on the pad
+        color: isSymbol ? '#636363' : theme.current.buttonColor;
         anchors.verticalCenter: parent.verticalCenter;
 
         // PlayStation face buttons ('ps:cross' and friends, see
@@ -33,7 +34,8 @@ Item {
             id: symbol;
 
             visible: isSymbol;
-            width: parent.height * .56;
+            // the shapes fill most of the button, as on a real pad
+            width: parent.height;
             height: width;
             // drawn at the physical pixel size, so it stays crisp on
             // high-density screens
@@ -42,43 +44,51 @@ Item {
             renderTarget: Canvas.Image;
             anchors.centerIn: parent;
 
+            // Drawn on a 400 x 400 grid with the origin in the middle, in the
+            // proportions of the real symbols: thick even strokes, sharp
+            // corners and flat ends
             onPaint: {
                 const ctx = getContext('2d');
                 const w = canvasSize.width;
                 const h = canvasSize.height;
-                const pad = w * .1;
-                const line = w * .16;
 
                 ctx.reset();
                 ctx.clearRect(0, 0, w, h);
-                ctx.lineWidth = line;
-                ctx.lineJoin = 'round';
-                ctx.lineCap = 'round';
+                ctx.scale(w / 400, h / 400);
+                ctx.translate(200, 200);
+                ctx.lineWidth = 37;
+                ctx.lineJoin = 'miter';
+                ctx.miterLimit = 10;
+                ctx.lineCap = 'butt';
 
                 if (symbolName === 'cross') {
-                    ctx.strokeStyle = '#6e9ae6';
+                    ctx.strokeStyle = '#80d8ff';
                     ctx.beginPath();
-                    ctx.moveTo(pad + line / 2, pad + line / 2);
-                    ctx.lineTo(w - pad - line / 2, h - pad - line / 2);
-                    ctx.moveTo(w - pad - line / 2, pad + line / 2);
-                    ctx.lineTo(pad + line / 2, h - pad - line / 2);
+                    ctx.moveTo(-112, -112);
+                    ctx.lineTo(112, 112);
+                    ctx.moveTo(112, -112);
+                    ctx.lineTo(-112, 112);
                     ctx.stroke();
                 } else if (symbolName === 'circle') {
-                    ctx.strokeStyle = '#e8675e';
+                    ctx.strokeStyle = '#ff5757';
                     ctx.beginPath();
-                    ctx.arc(w / 2, h / 2, w / 2 - pad - line / 2, 0, Math.PI * 2);
+                    ctx.arc(0, 0, 125.5, 0, Math.PI * 2);
                     ctx.stroke();
                 } else if (symbolName === 'square') {
-                    ctx.strokeStyle = '#d98ac0';
+                    ctx.strokeStyle = '#ff85ab';
                     ctx.beginPath();
-                    ctx.rect(pad + line / 2, pad + line / 2, w - 2 * pad - line, h - 2 * pad - line);
+                    ctx.rect(-99.5, -99.5, 199, 199);
                     ctx.stroke();
                 } else if (symbolName === 'triangle') {
-                    ctx.strokeStyle = '#4fc3a1';
+                    ctx.strokeStyle = '#6df2b0';
+                    // the outline's corners pulled in about the middle, so the
+                    // stroke (drawn centred on the path) ends up inside them
+                    const k = .78;
+                    const cy = 8.75;
                     ctx.beginPath();
-                    ctx.moveTo(w / 2, pad + line / 2);
-                    ctx.lineTo(w - pad - line / 2, h - pad - line / 2);
-                    ctx.lineTo(pad + line / 2, h - pad - line / 2);
+                    ctx.moveTo(0, cy + k * (-153 - cy));
+                    ctx.lineTo(k * 150, cy + k * (93 - cy));
+                    ctx.lineTo(-k * 150, cy + k * (93 - cy));
                     ctx.closePath();
                     ctx.stroke();
                 }

@@ -10,7 +10,15 @@ Item {
             : theme.current.clockColorDark;
     }
 
-    width: clockColumn.width;
+    // Clock setting: time and date, either one, or neither
+    visible: theme.clockStyle !== 'off';
+    width: visible ? clockColumn.width : 0;
+
+    Connections {
+        target: theme;
+        function onClockSecondsChanged() { clockTimer.restart(); }
+        function onDateFormatChanged() { clockTimer.restart(); }
+    }
 
     // named rather than passed inline, so it can be handed back to
     // removeCallback() below - matches every other component here
@@ -40,20 +48,27 @@ Item {
         onTriggered: {
             const now = new Date();
 
-            let format = 'hh:mm';
+            const seconds = theme.clockSeconds ? ':ss' : '';
+            let format = 'hh:mm' + seconds;
 
             if (!settings.get('twentyFourHour')) {
-                format = 'h:mm AP';
+                format = 'h:mm' + seconds + ' AP';
             }
 
             clockText.text = Qt.formatTime(now, format);
-            // day/month/year order regardless of the twentyFourHour setting
+            // the order comes from Date Format, whatever twentyFourHour says
             // above, which only governs the time
-            dateText.text = Qt.formatDate(now, 'dd/MM/yyyy');
+            dateText.text = Qt.formatDate(now, ({ 'mdy': 'MM/dd/yyyy', 'ymd': 'yyyy-MM-dd' })[theme.dateFormat] ?? 'dd/MM/yyyy');
 
             // assigning interval restarts the timer, which is what re-aligns
             // it; the small offset keeps us just past the boundary rather
             // than racing it
+            if (theme.clockSeconds) {
+                // tick on the second instead of the minute
+                interval = 1000 - now.getMilliseconds() + 20;
+                return;
+            }
+
             interval = ((59 - now.getSeconds()) * 1000) + (1000 - now.getMilliseconds()) + 200;
         }
     }
@@ -70,6 +85,8 @@ Item {
         Text {
             id: clockText;
 
+            visible: theme.clockStyle === 'both' || theme.clockStyle === 'time';
+
             text: '00:00';
             color: clockRoot.shadeColor;
             anchors.horizontalCenter: parent.horizontalCenter;
@@ -85,7 +102,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor;
                 anchors.fill: parent;
                 // reaches past the time, which is a third of the header tall
-                anchors.margins: theme.largeTargets ? -clockRoot.height * .2 : 0;
+                anchors.margins: -clockRoot.height * .2 * theme.tapReach;
                 onClicked: {
                     settings.toggle('twentyFourHour');
                 }
@@ -95,13 +112,17 @@ Item {
         Text {
             id: dateText;
 
+            visible: theme.clockStyle === 'both' || theme.clockStyle === 'date';
+
             text: '00/00/0000';
             color: clockRoot.shadeColor;
             anchors.horizontalCenter: parent.horizontalCenter;
 
             font {
-                pixelSize: clockRoot.height * .16;
+                // on its own, the date takes the time's place
+                pixelSize: clockRoot.height * (theme.clockStyle === 'date' ? .26 : .16);
                 letterSpacing: -0.2;
+                bold: true;
             }
         }
     }

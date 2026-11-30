@@ -36,6 +36,8 @@ DarkTheme {
     detailsColor: tone(.3, .66);
     defaultHeaderNameColor: tone(.35, .72);
     footerCountColor: tone(.3, .42);
+    buttonColor: tone(.6, .34);
+    buttonLetterColor: tone(.4, .92);
 
     // header widgets: the "light" colours sit on dark backgrounds
     batteryColorLight: tone(.4, .86);

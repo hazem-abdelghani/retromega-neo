@@ -21,6 +21,8 @@ Item {
     }
 
     FastBlur {
+        // (Reduce Transparency: a solid panel, no see-through blur)
+        visible: !theme.solidPanels;
         width: safeArea.width;
         height: safeArea.height;
         radius: 80;

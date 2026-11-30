@@ -115,8 +115,19 @@ Item {
             right: parent.right;
         }
 
+        // Page Transitions: Slide moves the panel up from the bottom, Fade
+        // keeps it in place and fades it in, None shows it at once
         Behavior on anchors.topMargin {
-            PropertyAnimation { easing.type: Easing.OutCubic; duration: 200; }
+            PropertyAnimation {
+                easing.type: Easing.OutCubic;
+                duration: (theme.transitionStyle === 'slide' ? 200 : 0) * theme.motionScale;
+            }
+        }
+
+        opacity: theme.transitionStyle === 'fade' ? (anchors.topMargin === 0 ? 1 : 0) : 1;
+
+        Behavior on opacity {
+            NumberAnimation { duration: 200 * theme.motionScale; }
         }
     }
 }

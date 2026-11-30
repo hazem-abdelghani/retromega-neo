@@ -8,6 +8,14 @@ Rectangle {
     property bool showTitle: false;
     property bool showSettings: true;
     property string title: '';
+    // the star beside the clock on the game list: tap to show only the
+    // favorites of the collection, tap again to show every game
+    property bool showFavoritesToggle: false;
+    property bool favoritesActive: false;
+    signal favoritesToggled();
+    // a double tap or double click anywhere on the header (the game list
+    // uses it to jump to the first game)
+    signal doubleClicked();
 
     property bool showBattery: {
         return !isNaN(api.device.batteryPercent);
@@ -53,9 +61,9 @@ Rectangle {
     }
 
     color: 'transparent';
-    // Larger Tap Targets makes the header a quarter taller, which scales the
-    // clock and icons in it with it, and widens their hit areas
-    height: safeArea.height * .115 * theme.fontScale * (theme.largeTargets ? 1.25 : 1);
+    // Tap Target Size resizes the header, which scales the clock and icons
+    // in it with it, and widens their hit areas
+    height: safeArea.height * .115 * theme.fontScale * theme.tapScale;
 
     anchors {
         left: parent.left;
@@ -63,11 +71,19 @@ Rectangle {
         top: parent.top;
     }
 
+    MouseArea {
+        anchors.fill: parent;
+        z: -1;
+        acceptedButtons: Qt.LeftButton;
+        onDoubleClicked: parent.doubleClicked();
+    }
+
     // divider
     Rectangle {
         height: 1;
         color: theme.current.dividerColor;
-        visible: showDivider;
+        // (Divider Lines setting)
+        visible: showDivider && theme.dividers;
 
         anchors {
             bottom: parent.bottom;
@@ -124,13 +140,26 @@ Rectangle {
         // Deliberately not bound to titleWidth, which moves as the title changes
         sourceSize.height: Math.round(parent.height * .55 * Screen.devicePixelRatio);
 
-        layer.enabled: logoDropShadow;
-        layer.effect: DropShadow {
-            color: '#30000000';
-            verticalOffset: 5;
-            radius: 20;
-            samples: 41;
-            cached: true;
+        // Collection Icons: see CollectionItem.qml
+        layer.enabled: logoDropShadow || theme.monoIcons;
+        layer.effect: theme.monoIcons ? monoEffect : shadowEffect;
+
+        Component {
+            id: shadowEffect;
+
+            DropShadow {
+                color: '#30000000';
+                verticalOffset: 5;
+                radius: 20;
+                samples: 41;
+                cached: true;
+            }
+        }
+
+        Component {
+            id: monoEffect;
+
+            ColorOverlay { color: theme.current.readableTextColor; }
         }
 
         anchors {
@@ -166,7 +195,7 @@ Rectangle {
         Battery {
             id: battery;
 
-            visible: showBattery;
+            visible: showBattery && (theme.batteryStyle === 'icon' || theme.batteryStyle === 'both');
             // dimming now happens per-part inside Battery.qml: the outline and
             // terminal stay at half opacity to match the clock beside them,
             // while the fill renders its charging/low colors at full strength
@@ -175,6 +204,46 @@ Rectangle {
             height: parent.height * .25;
             width: parent.height * .55;
             anchors.verticalCenter: parent.verticalCenter;
+        }
+
+        // Favorites toggle (game list only)
+        Text {
+            visible: showFavoritesToggle;
+            text: favoritesActive ? glyphs.fullStar : glyphs.emptyStar;
+            opacity: favoritesActive ? 1 : 0.5;
+            color: favoritesActive
+                ? theme.current.accentColor
+                : (parent.shade === 'light' ? theme.current.settingsColorLight : theme.current.settingsColorDark);
+            anchors.verticalCenter: parent.verticalCenter;
+
+            font {
+                family: glyphs.name;
+                pixelSize: parent.height * .33;
+            }
+
+            MouseArea {
+                cursorShape: Qt.PointingHandCursor;
+                anchors.fill: parent;
+                anchors.margins: -parent.parent.height * .2 * theme.tapReach;
+                onClicked: favoritesToggled();
+            }
+        }
+
+        // Battery setting: the charge as a number, with or without the icon
+        Text {
+            visible: showBattery && (theme.batteryStyle === 'both' || theme.batteryStyle === 'percent');
+            text: isNaN(api.device.batteryPercent) ? '' : Math.round(api.device.batteryPercent * 100) + '%';
+            opacity: 0.5;
+            color: parent.shade === 'light'
+                ? theme.current.batteryColorLight
+                : theme.current.batteryColorDark;
+            anchors.verticalCenter: parent.verticalCenter;
+
+            font {
+                pixelSize: parent.height * .2;
+                bold: true;
+                letterSpacing: -0.2;
+            }
         }
 
         Text {
@@ -198,7 +267,7 @@ Rectangle {
                 cursorShape: Qt.PointingHandCursor;
                 anchors.fill: parent;
                 // reaches past the icon: it is only a third of the header tall
-                anchors.margins: theme.largeTargets ? -parent.parent.height * .2 : 0;
+                anchors.margins: -parent.parent.height * .2 * theme.tapReach;
                 onClicked: {
                     if (currentView === 'settings') {
                         // same exit path as the B button, so tapping the icon
