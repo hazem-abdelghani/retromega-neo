@@ -11,7 +11,7 @@ Item {
     function showModal() {
         nameFilterModal.anchors.topMargin = 0;
         nameFilterModal.textInput.text = nameFilter;
-        nameFilterModal.textInput.forceActiveFocus();
+        nameFilterModal.focusKeyboard();
     }
 
     function onAcceptPressed() {
@@ -61,7 +61,7 @@ Item {
             onAcceptPressed();
         }
 
-        if (api.keys.isDetails(event)) {
+        if (theme.isDetails(event)) {
             event.accepted = true;
             onClearPressed();
         }
@@ -76,7 +76,7 @@ Item {
             return;
         }
 
-        if (api.keys.isPageDown(event)) {
+        if (theme.isPageDown(event)) {
             event.accepted = true;
             onCancelPressed();
         }

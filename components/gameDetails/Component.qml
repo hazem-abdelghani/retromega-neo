@@ -128,6 +128,12 @@ Item {
                 return;
             }
 
+            if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) {
+                event.accepted = true;
+                fullDescription.scrollPage(event.key === Qt.Key_PageUp ? -1 : 1);
+                return;
+            }
+
             event.accepted = true;
             hideFullDescription();
             return;
@@ -148,12 +154,12 @@ Item {
         // Y left) - so which key event is the "top button" (More) vs "left
         // button" (Favorite) flips with theme.xboxMode. See the matching
         // note in collectionList/Component.qml.
-        if (api.keys.isDetails(event)) {
+        if (theme.isDetails(event)) {
             event.accepted = true;
             if (theme.xboxMode) { onFiltersPressed(); } else { onDetailsPressed(); }
         }
 
-        if (api.keys.isFilters(event)) {
+        if (theme.isFilters(event)) {
             event.accepted = true;
             if (theme.xboxMode) { onDetailsPressed(); } else { onFiltersPressed(); }
         }
@@ -167,7 +173,7 @@ Item {
     // and Sidebar) since onCancelPressed() always returns to 'gameList'
     // regardless of theme.verticalMode.
     Keys.onReleased: {
-        if (api.keys.isPageUp(event) && !event.isAutoRepeat) {
+        if (theme.isPageUp(event) && !event.isAutoRepeat) {
             event.accepted = true;
 
             if (fullDescriptionShowing) {
@@ -232,6 +238,7 @@ Item {
         // no explicit width - see the same note in sorting/Component.qml
         height: parent.height;
         blurSource: allDetailsBlur;
+        active: fullDescriptionShowing;
 
         anchors {
             top: parent.top;

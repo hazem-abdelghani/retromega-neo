@@ -7,6 +7,10 @@ Item {
     property var blurSource;
     property alias textInput: nameFilterTextInput;
 
+    function focusKeyboard() {
+        keyboard.focusKeyboard();
+    }
+
     // background to lighten or darken the blur effect, since it's translucent
     Rectangle {
         color: theme.current.bgColor;
@@ -33,7 +37,7 @@ Item {
 
     Rectangle {
         radius: 10;
-        height: parent.height * .4;
+        height: parent.height * .78;
         width: parent.width * .7;
         color: theme.current.bgColor;
         border.color: theme.current.dividerColor;
@@ -86,15 +90,15 @@ Item {
             border.color: theme.current.textInputBorderColor;
             color: theme.current.textInputBackgroundColor;
 
+            height: parent.height * .12;
+
             anchors {
                 top: modalDividerTop.bottom;
-                topMargin: 20;
+                topMargin: 16;
                 left: parent.left;
                 leftMargin: 27;
                 right: parent.right;
                 rightMargin: 27;
-                bottom: nameFilterModalFooter.top;
-                bottomMargin: 20;
             }
 
             Text {
@@ -119,6 +123,9 @@ Item {
                 id: nameFilterTextInput;
 
                 text: nameFilter;
+                readOnly: true;
+                activeFocusOnPress: false;
+                cursorVisible: false;
                 verticalAlignment: Text.AlignVCenter;
                 color: theme.current.defaultHeaderNameColor
 
@@ -133,6 +140,27 @@ Item {
                     bold: true;
                 }
             }
+        }
+
+        VirtualKeyboard {
+            id: keyboard;
+
+            anchors {
+                top: textBox.bottom;
+                topMargin: 12;
+                left: parent.left;
+                leftMargin: 27;
+                right: parent.right;
+                rightMargin: 27;
+                bottom: nameFilterModalFooter.top;
+                bottomMargin: 12;
+            }
+
+            onCharacter: nameFilterTextInput.text = nameFilterTextInput.text + value
+            onBackspace: nameFilterTextInput.text = nameFilterTextInput.text.slice(0, -1)
+            onClear: nameFilterTextInput.clear()
+            onSubmit: onAcceptPressed()
+            onCancel: onCancelPressed()
         }
 
         Footer.Component {
@@ -155,16 +183,19 @@ Item {
             buttons: theme.xboxMode ? [
                 { title: 'Search', key: theme.buttonGuide.accept, square: false, sigValue: 'accept' },
                 { title: 'Cancel', key: theme.buttonGuide.cancel, square: false, sigValue: 'cancel' },
-                { title: 'Clear', key: theme.buttonGuide.details, square: false, sigValue: 'clear' },
+                { title: 'Type', key: theme.buttonGuide.details, square: false, sigValue: 'type' },
+                { title: 'Clear', key: theme.buttonGuide.filters, square: false, sigValue: 'clear' },
             ] : [
                 { title: 'Cancel', key: theme.buttonGuide.cancel, square: false, sigValue: 'cancel' },
                 { title: 'Search', key: theme.buttonGuide.accept, square: false, sigValue: 'accept' },
-                { title: 'Clear', key: theme.buttonGuide.details, square: false, sigValue: 'clear' },
+                { title: 'Type', key: theme.buttonGuide.details, square: false, sigValue: 'type' },
+                { title: 'Clear', key: theme.buttonGuide.filters, square: false, sigValue: 'clear' },
             ];
 
             onFooterButtonClicked: {
                 if (sigValue === 'accept') onAcceptPressed();
                 if (sigValue === 'cancel') onCancelPressed();
+                if (sigValue === 'type') keyboard.activateCurrent();
                 if (sigValue === 'clear') onClearPressed();
             }
         }

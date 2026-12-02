@@ -421,6 +421,8 @@ FocusScope {
         theme.setSelectionTextColor(settings.get('selectionTextColor'));
         theme.setCountStyle(settings.get('countStyle'));
         theme.setAutoTheme(settings.get('autoTheme'));
+        theme.setAutoDayTheme(settings.get('autoDayTheme'));
+        theme.setAutoNightTheme(settings.get('autoNightTheme'));
         theme.setRowDensity(settings.get('rowDensity'));
         theme.setTextAlign(settings.get('textAlign'));
         theme.setFavoriteMarker(settings.get('favoriteMarker'));

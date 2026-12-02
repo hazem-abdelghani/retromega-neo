@@ -3,30 +3,49 @@ import QtGraphicalEffects 1.12
 
 Item {
     property var blurSource;
+    // true while the panel is on screen; only then does pointer/wheel input
+    // scroll instead of doing nothing
+    property bool active: false;
+
+    readonly property double maxContentY: Math.max(
+        -flickable.topMargin,
+        flickable.contentHeight - flickable.height + flickable.bottomMargin
+    );
 
     function resetFlickable() {
         flickable.contentY = -flickable.topMargin;
+        edgeDirection = 0;
+    }
+
+    function scrollBy(delta) {
+        flickable.contentY = Math.max(
+            -flickable.topMargin,
+            Math.min(flickable.contentY + delta, maxContentY)
+        );
     }
 
     function scrollUp() {
-        flickable.contentY = Math.max(
-            -flickable.topMargin,
-            flickable.contentY - fullDesc.font.pixelSize
-        );
+        scrollBy(-fullDesc.font.pixelSize);
     }
 
     function scrollDown() {
-        // clamped against the flickable's own viewport rather than safeArea.height
-        // - the two happen to be near-identical here, but the bound belongs to
-        // the thing actually doing the scrolling. Floored at the resting
-        // position too, so a description shorter than the viewport can't be
-        // pushed off the top.
-        const maxY = Math.max(
-            -flickable.topMargin,
-            flickable.contentHeight - flickable.height + flickable.bottomMargin
-        );
+        scrollBy(fullDesc.font.pixelSize);
+    }
 
-        flickable.contentY = Math.min(flickable.contentY + fullDesc.font.pixelSize, maxY);
+    function scrollPage(direction) {
+        scrollBy(direction * flickable.height * .9);
+    }
+
+    // right stick is a pointer on this box: pointer movement scrolls
+    // proportionally, and holding it at the top or bottom edge keeps scrolling
+    property int edgeDirection: 0;
+    property double lastPointerY: -1;
+
+    Timer {
+        interval: 120;
+        repeat: true;
+        running: active && edgeDirection !== 0;
+        onTriggered: scrollBy(edgeDirection * fullDesc.font.pixelSize * .4);
     }
 
     // solves some kerning issues with period and commas
@@ -120,6 +139,38 @@ Item {
 
     MouseArea {
         anchors.fill: parent;
+        hoverEnabled: true;
+
+        onEntered: lastPointerY = mouseY;
+
+        onPositionChanged: {
+            if (!active) {
+                edgeDirection = 0;
+                lastPointerY = mouseY;
+                return;
+            }
+
+            if (lastPointerY >= 0) scrollBy((mouseY - lastPointerY) * .5);
+            lastPointerY = mouseY;
+
+            const margin = height * .12;
+            edgeDirection = mouseY < margin ? -1 : (mouseY > height - margin ? 1 : 0);
+        }
+
+        onExited: {
+            edgeDirection = 0;
+            lastPointerY = -1;
+        }
+
+        onWheel: {
+            if (!active) return;
+
+            if (wheel.angleDelta.y > 0) scrollUp();
+            else scrollDown();
+
+            wheel.accepted = true;
+            edgeDirection = 0;
+        }
 
         onClicked: {
             detailsButtonClicked('less');

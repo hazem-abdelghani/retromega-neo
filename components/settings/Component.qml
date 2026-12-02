@@ -14,10 +14,13 @@ Item {
     // While that panel is open it takes all the input; the list behind it is
     // left exactly where it was.
     property bool platformsOpen: false;
+    property bool remapOpen: false;
 
     readonly property var currentRow: settingsScroll.rowModel[settingsScroll.settingsListView.currentIndex];
 
     readonly property string acceptLabel: {
+        if (remapOpen && buttonRemapPane.capturing) return 'Press a button';
+        if (remapOpen) return 'Assign';
         if (platformsOpen) return platformsPane.grabbed ? 'Drop' : 'Grab';
         if (currentRow === undefined || currentRow.isHeader) return 'Select';
         if (currentRow.isReset) return settingsScroll.confirmKey === currentRow.key ? 'Confirm' : 'Reset';
@@ -53,6 +56,18 @@ Item {
         sounds.back();
     }
 
+    function openRemap() {
+        buttonRemapPane.load();
+        remapOpen = true;
+        sounds.forward();
+    }
+
+    function closeRemap() {
+        buttonRemapPane.cancelCapture();
+        remapOpen = false;
+        sounds.back();
+    }
+
     // Leaving Settings always lands on the Collection Screen, whichever screen
     // it was opened from - deliberately NOT previousView, so changing Display
     // Mode and backing out can't drop you onto a game list laid out for the
@@ -75,6 +90,13 @@ Item {
     Keys.onUpPressed: {
         event.accepted = true;
 
+        if (remapOpen && buttonRemapPane.capturing) return;
+
+        if (remapOpen) {
+            if (buttonRemapPane.moveCurrent(-1)) sounds.nav();
+            return;
+        }
+
         if (platformsOpen) {
             if (platformsPane.moveCurrent(-1)) sounds.nav();
             return;
@@ -89,6 +111,13 @@ Item {
 
     Keys.onDownPressed: {
         event.accepted = true;
+
+        if (remapOpen && buttonRemapPane.capturing) return;
+
+        if (remapOpen) {
+            if (buttonRemapPane.moveCurrent(1)) sounds.nav();
+            return;
+        }
 
         if (platformsOpen) {
             if (platformsPane.moveCurrent(1)) sounds.nav();
@@ -127,6 +156,10 @@ Item {
     Keys.onLeftPressed: {
         event.accepted = true;
 
+        if (remapOpen && buttonRemapPane.capturing) return;
+
+        if (remapOpen) return;
+
         if (platformsOpen) {
             if (!platformsPane.grabbed) closePlatforms();
             return;
@@ -138,10 +171,15 @@ Item {
     Keys.onRightPressed: {
         event.accepted = true;
 
+        if (remapOpen && buttonRemapPane.capturing) return;
+
+        if (remapOpen) return;
+
         if (platformsOpen) return;
 
         if (currentRow !== undefined && currentRow.isLink) {
-            openPlatforms();
+            if (currentRow.link === 'remap') openRemap();
+            else openPlatforms();
             return;
         }
 
@@ -149,6 +187,14 @@ Item {
     }
 
     function onAcceptPressed(muteSound = false) {
+        if (remapOpen) {
+            if (!buttonRemapPane.capturing) {
+                buttonRemapPane.startCaptureCurrent();
+                if (!muteSound) sounds.nav();
+            }
+            return;
+        }
+
         if (platformsOpen) {
             platformsPane.toggleGrab();
             if (!muteSound) sounds.nav();
@@ -169,7 +215,8 @@ Item {
         }
 
         if (row.isLink) {
-            openPlatforms();
+            if (row.link === 'remap') openRemap();
+            else openPlatforms();
             return;
         }
 
@@ -178,6 +225,12 @@ Item {
     }
 
     function onCancelPressed() {
+        if (remapOpen) {
+            if (buttonRemapPane.capturing) buttonRemapPane.cancelCapture();
+            else closeRemap();
+            return;
+        }
+
         if (platformsOpen) {
             closePlatforms();
             return;
@@ -197,8 +250,27 @@ Item {
         onClicked: onCancelPressed();
     }
 
+    // Triggers are read as digital keys, never as analog axes. Some pad
+    // stacks only emit the trigger on release, so capture accepts both.
+    Keys.onReleased: {
+        if (event.isAutoRepeat) return;
+
+        if (remapOpen && buttonRemapPane.capturing) {
+            event.accepted = true;
+            buttonRemapPane.handleCapture(event);
+        }
+    }
+
     Keys.onPressed: {
         if (event.isAutoRepeat) {
+            return;
+        }
+
+        // capture reads the digital key event; triggers arrive as buttons,
+        // never as analog axis values
+        if (remapOpen && buttonRemapPane.capturing) {
+            event.accepted = true;
+            buttonRemapPane.handleCapture(event);
             return;
         }
 
@@ -212,20 +284,24 @@ Item {
             onAcceptPressed();
         }
 
-        // the shoulder buttons step through the tabs
-        if (api.keys.isPrevPage(event) && !platformsOpen) {
+        // Settings tabs are always the native bumpers, never the remapped
+        // roles: triggers stay free for the remapper and page jumps.
+        if (api.keys.isPrevPage(event) && !platformsOpen && !remapOpen) {
             event.accepted = true;
             settingsScroll.changeTab(-1);
             sounds.nav();
         }
 
-        if (api.keys.isNextPage(event) && !platformsOpen) {
+        if (api.keys.isNextPage(event) && !platformsOpen && !remapOpen) {
             event.accepted = true;
             settingsScroll.changeTab(1);
             sounds.nav();
         }
 
-        if (api.keys.isDetails(event)) {
+        // the remap panel owns the action buttons while it is open; only
+        // Cancel closes it, so pressing the button being remapped does not
+        // drop the user back to the collection screen
+        if (!remapOpen && theme.isDetails(event)) {
             event.accepted = true;
             onCancelPressed();
         }
@@ -234,7 +310,7 @@ Item {
         // collectionList/Component.qml and gameList/Component.qml), so
         // pressing that same button again here also backs out, letting it
         // act as an open/close toggle like L2 does for Game Details.
-        if (api.keys.isFilters(event)) {
+        if (!remapOpen && theme.isFilters(event)) {
             event.accepted = true;
             onCancelPressed();
         }
@@ -251,7 +327,7 @@ Item {
         current: settingsScroll.tab;
         height: settingsHeader.height * .62;
         // (not while the Platforms panel is open, which has the screen's input)
-        onPicked: { if (!settingsRoot.platformsOpen) settingsScroll.setTab(index); }
+        onPicked: { if (!settingsRoot.platformsOpen && !settingsRoot.remapOpen) settingsScroll.setTab(index); }
 
         anchors {
             top: settingsHeader.bottom;
@@ -265,7 +341,7 @@ Item {
 
         // the panel overlays this list rather than replacing it, so the row
         // you opened it from stays highlighted underneath
-        active: !settingsRoot.platformsOpen;
+        active: !settingsRoot.platformsOpen && !settingsRoot.remapOpen;
 
         anchors {
             top: settingsTabs.bottom;
@@ -279,7 +355,7 @@ Item {
     // anywhere outside the panel
     Rectangle {
         color: '#000000';
-        opacity: settingsRoot.platformsOpen ? 0.5 : 0;
+        opacity: (settingsRoot.platformsOpen || settingsRoot.remapOpen) ? 0.5 : 0;
         visible: opacity > 0;
 
         anchors {
@@ -295,8 +371,30 @@ Item {
 
         MouseArea {
             anchors.fill: parent;
-            enabled: settingsRoot.platformsOpen;
-            onClicked: closePlatforms();
+            enabled: settingsRoot.platformsOpen || settingsRoot.remapOpen;
+            onClicked: {
+                if (settingsRoot.remapOpen) closeRemap();
+                else closePlatforms();
+            }
+        }
+    }
+
+    ButtonRemapPane {
+        id: buttonRemapPane;
+
+        open: settingsRoot.remapOpen;
+        width: parent.width * .5;
+        // slides fully off the right edge when closed
+        x: parent.width - (open ? width : 0);
+        visible: x < parent.width;
+
+        Behavior on x {
+            NumberAnimation { duration: 220; easing.type: Easing.OutCubic; }
+        }
+
+        anchors {
+            top: settingsTabs.bottom;
+            bottom: settingsFooter.top;
         }
     }
 
@@ -327,8 +425,9 @@ Item {
         buttons: {
             const accept = { title: acceptLabel, key: theme.buttonGuide.accept, square: false, sigValue: 'accept' };
             const back = { title: 'Back', key: theme.buttonGuide.cancel, square: false, sigValue: 'cancel' };
-            const prevTab = { title: 'Prev Tab', key: theme.buttonGuide.prevPage, square: true, sigValue: 'prevTab' };
-            const nextTab = { title: 'Next Tab', key: theme.buttonGuide.nextPage, square: true, sigValue: 'nextTab' };
+            const guide = theme.guideItems[theme.controllerLayout] ?? theme.guideItems['switch'];
+            const prevTab = { title: 'Prev Tab', key: guide.prevPage, square: true, sigValue: 'prevTab', visible: !remapOpen };
+            const nextTab = { title: 'Next Tab', key: guide.nextPage, square: true, sigValue: 'nextTab', visible: !remapOpen };
 
             return theme.xboxMode ? [accept, back, prevTab, nextTab] : [back, accept, prevTab, nextTab];
         }
@@ -336,8 +435,8 @@ Item {
         onFooterButtonClicked: {
             if (sigValue === 'accept') onAcceptPressed();
             if (sigValue === 'cancel') onCancelPressed();
-            if (sigValue === 'prevTab' && !platformsOpen) { settingsScroll.changeTab(-1); sounds.nav(); }
-            if (sigValue === 'nextTab' && !platformsOpen) { settingsScroll.changeTab(1); sounds.nav(); }
+            if (sigValue === 'prevTab' && !platformsOpen && !remapOpen) { settingsScroll.changeTab(-1); sounds.nav(); }
+            if (sigValue === 'nextTab' && !platformsOpen && !remapOpen) { settingsScroll.changeTab(1); sounds.nav(); }
         }
     }
 

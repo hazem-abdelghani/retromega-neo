@@ -447,7 +447,7 @@ Item {
         // Switch: X top, Y left) - so which key event is the "top button"
         // vs "left button" flips with theme.xboxMode. See the matching note
         // in collectionList/Component.qml.
-        if (api.keys.isDetails(event) && !event.isAutoRepeat) {
+        if (theme.isDetails(event) && !event.isAutoRepeat) {
             event.accepted = true;
 
             if (theme.xboxMode) {
@@ -461,7 +461,7 @@ Item {
             }
         }
 
-        if (api.keys.isFilters(event) && !event.isAutoRepeat) {
+        if (theme.isFilters(event) && !event.isAutoRepeat) {
             event.accepted = true;
 
             if (!theme.xboxMode) {
@@ -476,7 +476,7 @@ Item {
         }
 
         // L1
-        if (api.keys.isPrevPage(event)) {
+        if (theme.isPrevPage(event)) {
             event.accepted = true;
 
             if (theme.verticalMode && sidebarFocused) {
@@ -517,7 +517,7 @@ Item {
         }
 
         // R1
-        if (api.keys.isNextPage(event)) {
+        if (theme.isNextPage(event)) {
             event.accepted = true;
 
             if (theme.verticalMode && sidebarFocused) {
@@ -588,14 +588,14 @@ Item {
         }
 
         // R2 - always opens search
-        if (api.keys.isPageDown(event)) {
+        if (theme.isPageDown(event)) {
             event.accepted = true;
             onSearchPressed();
         }
 
         // L2 - Vertical Mode: attract mode from the sidebar, game details
         // from the game list. List layout: always game details.
-        if (api.keys.isPageUp(event)) {
+        if (theme.isPageUp(event)) {
             event.accepted = true;
 
             if (theme.verticalMode && sidebarFocused) {

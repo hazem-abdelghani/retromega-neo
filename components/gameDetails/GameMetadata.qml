@@ -20,7 +20,9 @@ Item {
             gameData.releaseDateText,
             gameData.genreText,
             gameData.developedByText,
-            gameData.playersText
+            gameData.playersText,
+            gameData.hltbText,
+            gameData.raText
         ];
         // only '' needs filtering - every gameData.*Text above is a
         // `property string`, so none of them can actually be null
