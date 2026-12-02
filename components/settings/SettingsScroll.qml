@@ -71,6 +71,12 @@ Item {
                 result.push({ isHeader: true, isLink: false, title: title });
             }
             result.push({ isHeader: false, isLink: false, key: key });
+
+            // the remapper is a screen, not a value, so it sits right after
+            // the Controls group as a link row
+            if (key === 'confirmLaunch') {
+                result.push({ isHeader: false, isLink: true, link: 'remap', title: 'Remap Buttons' });
+            }
         }
 
         // the Platforms tab used to live behind a sidebar; it's now a single
@@ -153,7 +159,7 @@ Item {
     function rowKey(row) {
         if (row === undefined || row.isHeader) return '';
         if (row.isReset) return row.key;
-        return row.isLink ? '#platforms' : row.key;
+        return row.isLink ? '#' + (row.link ?? 'platforms') : row.key;
     }
 
     // the row the user is actually sitting on. Deliberately only updated for

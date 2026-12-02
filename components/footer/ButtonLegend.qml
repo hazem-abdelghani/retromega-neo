@@ -6,6 +6,11 @@ Item {
     property string title: 'Title';
     property bool square: false;
     readonly property bool isSymbol: key.indexOf('ps:') === 0;
+    // a trigger/bumper drawn on a remapped action keeps its own oblong shape,
+    // even though the action's footer entry was built with square: false/true
+    readonly property bool isWideKey: ['LB', 'RB', 'LT', 'RT', 'L', 'R', 'ZL', 'ZR', 'L1', 'R1', 'L2', 'R2'].indexOf(key) !== -1;
+    // shape follows the physical key, not the footer entry's original button
+    readonly property bool isSquareShape: isWideKey;
     property double fontSize: {
         return footer.height * .24;
     }
@@ -21,8 +26,8 @@ Item {
         id: icon;
 
         height: parent.height;
-        width: square ? squareWidth : parent.height;
-        radius: square ? .2 * squareWidth : parent.height;
+        width: isSquareShape ? squareWidth : parent.height;
+        radius: isSquareShape ? .2 * squareWidth : parent.height;
         // the PlayStation symbols are drawn for a mid-gray button, as on the pad
         color: isSymbol ? '#636363' : theme.current.buttonColor;
         anchors.verticalCenter: parent.verticalCenter;

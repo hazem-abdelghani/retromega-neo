@@ -41,6 +41,22 @@ them, scrape your library with one of these:
 
 Games without artwork still work - they show their name.
 
+### HowLongToBeat and RetroAchievements
+
+The game details can also show playtime estimates and achievement totals. They
+are optional `x-` metadata fields:
+
+```
+x-hltb-main: 35970      # seconds, main story
+x-hltb-extra: 191423    # seconds, main + extras
+x-hltb-100: 546640      # seconds, completionist
+x-ra-count: 338         # achievements
+x-ra-points: 2785       # points
+```
+
+Add them with your scraper or metadata tool. Missing fields simply leave the
+line out.
+
 ---
 
 ## Browse your way
@@ -96,7 +112,7 @@ The full list of controls is in [CONTROLS.md](CONTROLS.md).
 
 | Setting | Choices |
 |---------|---------|
-| **Theme** | Light, Dark, Black (true black for OLED), High Contrast (black, white and yellow), and the colored Sapphire, Ruby, Emerald, Amethyst, Amber, Aquamarine and Diamond (silver) |
+| **Theme** | Light, Dark, Black (true black for OLED), High Contrast (black, white and yellow), the colored Sapphire, Ruby, Emerald, Amethyst, Amber, Aquamarine and Diamond (silver) |
 | **Accent Color** | Default, Blue, Green, Orange, Red, Purple, Pink or Yellow |
 | **Font Color** | Default, Contrast, Silver, Blue, Green, Orange, Red, Purple, Pink or Yellow |
 | **Selection Text Color** and **Background Blur** | Recolor the selected row's text; blur the current game's art behind the list |
@@ -116,7 +132,7 @@ The full list of controls is in [CONTROLS.md](CONTROLS.md).
 | **Type to Jump**, **Page Transitions** | Press a letter on a keyboard to jump; slide, fade or no transition for panels |
 | **Long Titles**, **Confirm Before Launching** | Scroll, cut or wrap long titles; ask before a game launches |
 | **Wrap Around Lists**, **Shoulder Button Jump** | Loop past the ends of a list; jump 1, 5 or 10 games with L1/R1 |
-| **Auto Light/Dark** | Light by day, Dark by night, on a schedule |
+| **Auto Light/Dark** | Pick a Daytime Theme and Night Theme; switches on a schedule |
 | **Artwork shadow** | On or off |
 
 Settings are grouped into tabs (Layout, Titles, Colors, Cards, Display, Controls, Media and Library), and every setting is explained in [SETTINGS.md](SETTINGS.md).

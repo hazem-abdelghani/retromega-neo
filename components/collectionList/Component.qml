@@ -62,14 +62,14 @@ Item {
         // fire off the button's printed letter (X/Y), not its physical
         // position, on every pad - so which one is physically "on top" has
         // to be looked up via theme.xboxMode rather than assumed fixed.
-        if (api.keys.isDetails(event) && !event.isAutoRepeat) {
+        if (theme.isDetails(event) && !event.isAutoRepeat) {
             if (!theme.xboxMode) {
                 event.accepted = true;
                 onSettingsPressed();
             }
         }
 
-        if (api.keys.isFilters(event) && !event.isAutoRepeat) {
+        if (theme.isFilters(event) && !event.isAutoRepeat) {
             if (theme.xboxMode) {
                 event.accepted = true;
                 onSettingsPressed();
@@ -77,14 +77,14 @@ Item {
         }
 
         // L1
-        if (api.keys.isPrevPage(event)) {
+        if (theme.isPrevPage(event)) {
             event.accepted = true;
             const updated = updateCollectionIndex(currentCollectionIndex - 1);
             if (updated) { sounds.nav(); }
         }
 
         // R1
-        if (api.keys.isNextPage(event)) {
+        if (theme.isNextPage(event)) {
             event.accepted = true;
             const updated = updateCollectionIndex(currentCollectionIndex + 1);
             if (updated) { sounds.nav(); }
@@ -99,13 +99,13 @@ Item {
         }
 
         // L2
-        if (api.keys.isPageUp(event)) {
+        if (theme.isPageUp(event)) {
             event.accepted = true;
             onAttractPressed();
         }
 
         // R2
-        if (api.keys.isPageDown(event)) {
+        if (theme.isPageDown(event)) {
             event.accepted = true;
             onSearchPressed();
         }

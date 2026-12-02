@@ -114,12 +114,12 @@ Item {
             onCancelPressed();
         }
 
-        if (api.keys.isDetails(event)) {
+        if (theme.isDetails(event)) {
             event.accepted = true;
             onDetailsPressed();
         }
 
-        if (api.keys.isFilters(event)) {
+        if (theme.isFilters(event)) {
             event.accepted = true;
             nextVideo();
         }
@@ -134,7 +134,7 @@ Item {
             return;
         }
 
-        if (api.keys.isPageUp(event)) {
+        if (theme.isPageUp(event)) {
             event.accepted = true;
             onCancelPressed();
         }

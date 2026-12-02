@@ -1,6 +1,52 @@
 import QtQuick 2.15
 
 Item {
+    // Pegasus exposes each `x-foo:` metadata line as game.extra.foo, and the
+    // value is a QStringList, so read the first entry.
+    function extraValue(game, key) {
+        if (!game || !game.extra) return '';
+        const value = game.extra[key];
+        if (value === undefined || value === null) return '';
+        if (typeof value === 'object') return value.length > 0 ? String(value[0]) : '';
+        return String(value);
+    }
+
+    function playtimeText(seconds) {
+        const hours = Number(seconds) / 3600;
+        if (!isFinite(hours) || hours <= 0) return '';
+        if (hours < 1) return '<1h';
+        if (hours < 10) return String(Math.round(hours * 10) / 10).replace(/\.0$/, '') + 'h';
+        return Math.round(hours) + 'h';
+    }
+
+    property string hltbText: {
+        if (!currentGame) return '';
+
+        const main = extraValue(currentGame, 'hltb-main');
+        const extra = extraValue(currentGame, 'hltb-extra');
+        const complete = extraValue(currentGame, 'hltb-100');
+        const parts = [];
+
+        if (main !== '') parts.push(playtimeText(main) + ' story');
+        if (extra !== '') parts.push(playtimeText(extra) + ' +extra');
+        if (complete !== '') parts.push(playtimeText(complete) + ' 100%');
+
+        return parts.length > 0 ? 'HLTB ' + parts.join(' · ') : '';
+    }
+
+    property string raText: {
+        if (!currentGame) return '';
+
+        const count = Number(extraValue(currentGame, 'ra-count'));
+        const points = Number(extraValue(currentGame, 'ra-points'));
+
+        if (!isFinite(count) || count <= 0) return '';
+
+        let text = 'RA ' + count + (count === 1 ? ' achievement' : ' achievements');
+        if (isFinite(points) && points > 0) text += ' · ' + points + ' pts';
+        return text;
+    }
+
     property string genreText: {
         if (!currentGame) return '';
         if (!currentGame.genreList || currentGame.genreList.length === 0) { return ''; }
